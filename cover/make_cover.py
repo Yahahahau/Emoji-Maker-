@@ -13,10 +13,12 @@ def ic(n, s=40, sw=1.9): return f'<svg viewBox="0 0 24 24" width="{s}" height="{
 logo = re.search(r'<div class="logo"[^>]*>(<svg.*?</svg>)</div>', open('src/index.html').read()).group(1)
 logo = re.sub(r'width="22" height="22"', 'width="100%" height="100%"', logo)
 # the emoji being built on the artboard: base + eyes + mouth from three different faces, crown on top
+import base64
+cur = 'data:image/svg+xml;base64,' + base64.b64encode(open('cursors/src/select.svg','rb').read()).decode()
 hero = ''.join(body(i) for i in ['part-base-5c7494af7e', 'part-eyes-3e9147db18', 'part-mouth-ca778a57ee'])
 tiles = ['tw-1f60e', 'tw-1f431', 'tw-1f984', 'tw-1f525', 'tw-2764', 'tw-1f355', 'tw-1f47e', 'tw-1f308', 'tw-1f973']
 float_ = [('tw-2728', 70, 860, 120, -12), ('tw-1f31f', 960, 590, 86, 14), ('tw-2764', 60, 520, 74, -18), ('tw-1f3a7', 940, 930, 96, 10)]
-tool = [('cursor', False), ('pen', True), ('shapes', False), ('hand', False)]
+tool = [('cursor', True), ('pen', False), ('shapes', False), ('hand', False)]
 html = f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 :root{{--bg:#f2f0f7;--surface:#fff;--line:#e6e2ef;--ink:#1e1a2c;--ink2:#5f5975;--accent:#6b4bff;--accent2:#8a6dff;--accentSoft:#eeeaff;--accentInk:#4b2fe0;--pink:#ff5fa2;--sun:#ffc53d;
 --sh2:0 4px 16px rgba(40,24,90,.08),0 1px 3px rgba(40,24,90,.06);--sh3:0 18px 48px rgba(40,24,90,.18),0 4px 12px rgba(40,24,90,.08)}}
@@ -38,7 +40,7 @@ h1 span{{display:block;background:linear-gradient(90deg,var(--accentInk),var(--a
 .sel i{{position:absolute;width:22px;height:22px;background:#fff;border:3px solid var(--accent);border-radius:6px}}
 .sel .r{{left:50%;top:-58px;width:24px;height:24px;margin-left:-12px;border-radius:50%}}
 .sel .stem{{position:absolute;left:50%;top:-36px;width:3px;height:22px;background:var(--accent);margin-left:-1.5px}}
-.cur{{position:absolute;left:300px;top:150px;width:64px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}}
+.cur{{position:absolute;left:352px;top:146px;width:64px;filter:drop-shadow(0 6px 8px rgba(40,24,90,.3))}}
 .lib{{position:absolute;left:50%;transform:translateX(-50%);top:1092px;display:grid;grid-template-columns:repeat(9,92px);gap:14px;padding:20px;background:rgba(255,255,255,.82);border-radius:34px;box-shadow:var(--sh3)}}
 .tile{{width:92px;height:92px;border-radius:22px;background:#f7f5fb;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--line)}}
 .tile.on{{background:var(--accentSoft);box-shadow:inset 0 0 0 3px var(--accent)}}
@@ -56,6 +58,7 @@ h1 span{{display:block;background:linear-gradient(90deg,var(--accentInk),var(--a
 <div class="board"><div class="art">
  <svg class="face" viewBox="0 0 36 36">{hero}</svg>
  <div class="crown">{emo('tw-1f451', 160)}<div class="sel"><div class="stem"></div><i class="r"></i><i style="left:-13px;top:-13px"></i><i style="right:-13px;top:-13px"></i><i style="left:-13px;bottom:-13px"></i><i style="right:-13px;bottom:-13px"></i></div></div>
+<img class="cur" src="{cur}">
 </div></div>
 <div class="chip" style="left:96px;top:760px;transform:rotate(-6deg)">{ic('layers', 34)}Layers</div>
 <div class="chip" style="right:90px;top:820px;transform:rotate(5deg)">{ic('pen', 34)}Vector pen</div>
