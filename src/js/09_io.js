@@ -1,0 +1,235 @@
+/* ===== IO: export, projects, settings, credits ===== */
+const IO = (() => {
+  const { $, esc } = U;
+  const modal = () => $('#modal'), box = () => $('#modalBox');
+  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box()); modal().classList.add('show'); }
+  function closeModal() { CURSOR.unlock(); CURSOR.touchHide(); modal().classList.remove('show'); setTimeout(() => { if (!modal().classList.contains('show')) box().innerHTML = ''; }, 220); }
+  const head = t => `<h3>${esc(t)}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>`;
+  function openModal(html, setup) { open(html); setup && setup(box()); }
+
+  /* ---- downloads: artifact capability when present, normal download elsewhere ---- */
+  let dlP = null;
+  function dlCap() { if (!dlP) dlP = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null); return dlP; }
+  async function saveFile(filename, data, mime) {
+    const dl = await dlCap();
+    if (dl) {
+      try { await dl.save({ filename, data }); U.toast(T('io.saved', { f: filename })); return true; }
+      catch (err) {
+        const c = err && err.code;
+        if (c === 'declined') { U.toast(T('io.declined')); return false; }
+        if (c === 'rate_limited') { U.toast(T('io.rate')); return false; }
+        if (c === 'host_unavailable') { U.toast(T('io.hostNo')); return false; }
+      }
+    }
+    U.download(data instanceof Blob ? data : new Blob([data], { type: mime }), filename);
+    return true;
+  }
+  async function copyText(t, msg) {
+    try { await navigator.clipboard.writeText(t); U.toast(msg); }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = 0; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); U.toast(msg); } catch (e2) { U.toast(T('io.copyFail')); }
+      ta.remove();
+    }
+  }
+  function svgToPng(svg, px) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(img, 0, 0, px, px); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error(T('io.pngFail'))), 'image/png'); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(T('io.renderFail'))); };
+      img.src = url;
+    });
+  }
+
+  /* ---- export ---- */
+  const ex = Object.assign({ fmt: 'png', size: 1024, bg: 'transparent', color: '#ffffff', name: 'my-emoji' }, U.store.get('em.export', {}));
+  function exportDialog() {
+    let any = false; DOC.walk(i => { if (!i.hide && i.kind !== 'group') any = true; });
+    if (!any) { U.toast(T('io.empty')); return; }
+    open(`${head(T('io.exportTitle'))}
+      <div class="preview" id="exPrev"></div>
+      <div class="mrow"><label>${esc(T('io.format'))}</label><div class="seg" id="exFmt">${['png', 'svg', 'json'].map(f => `<button data-v="${f}">${f === 'json' ? 'Project JSON' : f.toUpperCase()}</button>`).join('')}</div></div>
+      <div class="mrow" id="rowSize"><label>${esc(T('io.resolution'))}</label><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(s => `<button data-v="${s}">${s}</button>`).join('')}</div><input class="inp" id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}" style="width:96px"> px</div>
+      <div class="mrow" id="rowBg"><label>${esc(T('io.background'))}</label><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div>
+      <div class="mrow"><label>${esc(T('io.filename'))}</label><input class="inp" id="exName" style="flex:1;min-width:140px" aria-label="${esc(T('io.filename'))}"></div>
+      <div class="mrow" style="justify-content:flex-end;margin:16px 0 0">
+        <button class="btn solid" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button>
+        <button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button>
+      </div><div class="note" id="exNote" style="margin-top:8px"></div>`);
+    const bgVal = () => ex.bg === 'transparent' ? null : ex.bg === 'white' ? '#ffffff' : ex.color;
+    const sync = () => {
+      U.store.set('em.export', ex);
+      box().querySelectorAll('#exFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.fmt));
+      box().querySelectorAll('#exSize button').forEach(b => b.classList.toggle('on', +b.dataset.v === ex.size));
+      box().querySelectorAll('#exBg button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.bg));
+      $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
+      $('#rowSize').style.display = ex.fmt === 'png' ? '' : 'none'; $('#rowBg').style.display = ex.fmt === 'json' ? 'none' : '';
+      const svg = R.exportSVG({ bg: bgVal() });
+      $('#exPrev').innerHTML = `<img alt="${esc(T('io.preview'))}" src="${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}">`;
+      $('#exNote').textContent = ex.fmt === 'svg' ? T('io.noteSvg', { kb: Math.round(svg.length / 1024) }) : ex.fmt === 'png' ? T('io.notePng', { s: ex.size }) + (ex.bg === 'transparent' ? ' · ' + T('io.bg.none') : '') : T('io.noteJson');
+    };
+    box().onclick = e => {
+      if (e.target.closest('[data-close]')) return closeModal();
+      const b = e.target.closest('.seg button');
+      if (b) { const p = b.parentElement.id; if (p === 'exFmt') ex.fmt = b.dataset.v; if (p === 'exSize') ex.size = +b.dataset.v; if (p === 'exBg') ex.bg = b.dataset.v; sync(); }
+    };
+    $('#exSizeIn').onchange = e => { ex.size = U.clamp(Math.round(+e.target.value || 512), 16, 4096); sync(); };
+    $('#exColor').onclick = e => { const start = ex.color; CS.open({ color: start, anchor: e.currentTarget, title: T('io.bg.color'), alpha: false, onInput: c => { ex.color = c; sync(); }, onApply: c => { ex.color = c; sync(); }, onCancel: () => { ex.color = start; sync(); } }); };
+    $('#exName').value = ex.name; $('#exName').oninput = e => { ex.name = e.target.value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'my-emoji'; U.store.set('em.export', ex); };
+    $('#exCopy').onclick = () => copyText(R.exportSVG({ bg: bgVal() }), T('io.copied'));
+    $('#exGo').onclick = async () => {
+      const b = $('#exGo'); b.disabled = true;
+      try {
+        if (ex.fmt === 'svg') await saveFile(ex.name + '.svg', R.exportSVG({ bg: bgVal() }), 'image/svg+xml');
+        else if (ex.fmt === 'png') await saveFile(ex.name + '.png', await svgToPng(R.exportSVG({ bg: bgVal(), size: ex.size }), ex.size), 'image/png');
+        else await saveFile(ex.name + '.json', JSON.stringify(projectData(ex.name)), 'application/json');
+      } catch (err) { U.toast(err.message || T('io.exportFail')); }
+      b.disabled = false;
+    };
+    sync();
+  }
+
+  /* ---- project data ---- */
+  function projectData(name) {
+    const assets = {};
+    DOC.walk(it => { if (it.kind === 'asset' && it.ref.startsWith('up-')) assets[it.ref] = AS.get(it.ref); });
+    return { app: 'svg-emoji-maker', version: 3, name: name || current.name || 'emoji', size: [DOC.W, DOC.H], items: DOC.items, assets, saved: new Date().toISOString() };
+  }
+  function validItem(it) {
+    return it && typeof it === 'object' && typeof it.id === 'string' && ['asset', 'shape', 'group'].includes(it.kind) && [it.x, it.y, it.w, it.h].every(Number.isFinite)
+      && (it.kind !== 'group' || (Array.isArray(it.children) && it.children.every(validItem) && Number.isFinite(it.bw) && Number.isFinite(it.bh)))
+      && (it.kind !== 'shape' || ((typeof it.s === 'string' || (it.geo && typeof it.geo.tpl === 'string' && Array.isArray(it.geo.shapes))) && typeof it.vb === 'string'));
+  }
+  const cleanMarkup = (vb, s) => INSPECT.clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(vb)}">${s}</svg>`).inner;
+  function loadData(data) {
+    if (!data || data.app !== 'svg-emoji-maker' || !Array.isArray(data.items)) throw new Error(T('io.notProject'));
+    if (!data.items.every(validItem)) throw new Error(T('io.corrupt'));
+    Object.entries(data.assets || {}).forEach(([id, a]) => { if (a && typeof a.s === 'string') { const c = INSPECT.clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.vb)}">${a.s}</svg>`); AS.ensure(id, { vb: c.vb, s: c.inner }); } });
+    DOC.walk(it => {
+      if (it.kind === 'shape') { if (it.geo) it.geo.tpl = cleanMarkup(it.vb, it.geo.tpl); else it.s = cleanMarkup(it.vb, it.s); }
+      if (it.src && it.src.item && it.src.item.kind === 'shape' && typeof it.src.item.s === 'string') it.src.item.s = cleanMarkup(it.src.item.vb, it.src.item.s);
+      it.colors = it.colors || {}; it.fx = it.fx || 1; it.fy = it.fy || 1; it.op = it.op ?? 1; it.rot = it.rot || 0; it.skx = +it.skx || 0; it.sky = +it.sky || 0; it.px = +it.px || 0; it.py = +it.py || 0;
+      if (!(it.warp && Array.isArray(it.warp.d) && it.warp.d.length === (it.warp.c + 1) * (it.warp.r + 1) * 2)) it.warp = null;
+      if (!(Array.isArray(it.persp) && it.persp.length === 8)) it.persp = null;
+    }, data.items);
+    DOC.setItems(data.items);
+    if (data.name != null) setProjectName(data.name, true);
+  }
+
+  /* ---- autosave + named projects (this browser only) ---- */
+  let current = U.store.get('em.currentMeta', { id: null, name: '' });
+  function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); }
+  const writeAuto = () => { const ok = U.store.set('em.autosave', projectData(current.name)); ok ? status('', 'save.saved', { t: new Date().toLocaleTimeString(I18N.lang === 'th' ? 'th-TH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }) : status('err', 'save.full'); };
+  const autosave = U.debounce(writeAuto, 600);
+  const projectName = () => current.name || '';
+  function setProjectName(n, silent) { current.name = n; U.store.set('em.currentMeta', current); const pn = $('#projName'); if (pn && pn.value !== n) pn.value = n; if (!silent) { status('saving', 'save.saving'); autosave(); } }
+  function restore() { const d = U.store.get('em.autosave', null); if (d && d.items && d.items.length) { try { loadData(d); return true; } catch (e) { console.warn(e); } } return false; }
+  const projectsList = () => U.store.get('em.projects', []);
+  function saveAs(name) {
+    const list = projectsList(), data = projectData(name);
+    let p = current.id && list.find(x => x.id === current.id && x.name === name);
+    if (p) Object.assign(p, { data, updated: Date.now() }); else { p = { id: U.uid(), name, data, updated: Date.now() }; list.unshift(p); }
+    if (!U.store.set('em.projects', list)) { U.toast(T('io.storageFull')); return; }
+    current = { id: p.id, name }; U.store.set('em.currentMeta', current); setProjectName(name, true);
+    U.toast(T('io.projSaved', { n: name }));
+  }
+  function quickSave() { if (current.id) saveAs(current.name); else projects(); }
+  function projects() {
+    const list = projectsList();
+    const thumb = p => { try { return `<svg viewBox="0 0 ${DOC.W} ${DOC.H}" xmlns="http://www.w3.org/2000/svg">${p.data.items.map(it => R.full(it, 'p' + p.id)).join('')}</svg>`; } catch (e) { return ''; } };
+    const loc = I18N.lang === 'th' ? 'th-TH' : 'en-GB';
+    open(`${head(T('io.projects'))}
+      <div class="mrow"><input class="inp" id="pName" placeholder="${esc(T('io.projName'))}" style="flex:1" value="${esc(current.name || '')}"><button class="btn primary" id="pSave">${icon('save')}<span class="lbl">${esc(T('io.saveProj'))}</span></button></div>
+      <div class="note" style="margin-bottom:12px">${esc(T('io.projNote'))}</div>
+      ${list.length ? `<div class="projList">${list.map(p => `<div class="proj" data-pid="${p.id}" role="button" tabindex="0"><div class="pt">${thumb(p)}</div><b>${esc(p.name)}</b><div class="note">${new Date(p.updated).toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn sq del" data-pdel="${p.id}" aria-label="${esc(T('act.delete'))}" data-tip="${esc(T('act.delete'))}">${icon('trash')}</button></div>`).join('')}</div>` : `<div class="empty">${esc(T('io.noProjects'))}</div>`}
+      <div class="mrow" style="margin-top:6px"><button class="btn solid" id="pOpen">${icon('folder')}<span class="lbl">${esc(T('io.openJson'))}</span></button><button class="btn solid" id="pExport">${icon('export')}<span class="lbl">${esc(T('io.exportJson'))}</span></button><input type="file" id="pFile" accept=".json,application/json" hidden></div>`);
+    box().onclick = e => {
+      if (e.target.closest('[data-close]')) return closeModal();
+      const del = e.target.closest('[data-pdel]');
+      if (del) { e.stopPropagation(); if (del.dataset.armed) { U.store.set('em.projects', projectsList().filter(p => p.id !== del.dataset.pdel)); if (current.id === del.dataset.pdel) current = { id: null, name: current.name }; projects(); } else { del.dataset.armed = 1; del.classList.add('on'); U.toast(T('io.tapAgain')); } return; }
+      const pr = e.target.closest('[data-pid]');
+      if (pr) { const p = projectsList().find(x => x.id === pr.dataset.pid); try { ED.cancelMode(); loadData(p.data); current = { id: p.id, name: p.name }; setProjectName(p.name, true); closeModal(); ED.fit(); U.toast(T('io.opened', { n: p.name })); } catch (err) { U.toast(err.message); } }
+    };
+    $('#pSave').onclick = () => { saveAs($('#pName').value.trim() || T('io.defaultName')); projects(); };
+    $('#pOpen').onclick = () => $('#pFile').click();
+    $('#pExport').onclick = () => saveFile(($('#pName').value.trim() || 'emoji-project') + '.json', JSON.stringify(projectData($('#pName').value.trim())), 'application/json');
+    $('#pFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const d = JSON.parse(await f.text()); ED.cancelMode(); loadData(d); current = { id: null, name: d.name || '' }; closeModal(); ED.fit(); U.toast(T('io.openedFile')); } catch (err) { U.toast(err.message || T('io.readFail')); }
+    };
+  }
+  function newDoc() {
+    if (!DOC.items.length) return;
+    open(`${head(T('io.newTitle'))}<p class="note" style="font-size:14px">${esc(T('io.newBody'))}</p>
+      <div class="mrow" style="justify-content:flex-end"><button class="btn solid" data-close>${esc(T('common.cancel'))}</button><button class="btn primary" id="nOk">${esc(T('io.newOk'))}</button></div>`);
+    box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
+    $('#nOk').onclick = () => { ED.cancelMode(); DOC.setItems([], true); current = { id: null, name: '' }; setProjectName('', true); closeModal(); ED.fit(); };
+  }
+  function credits() {
+    open(`${head(T('cr.title'))}<div class="credits"><ul style="padding-left:18px;margin:0">
+      <li><b>Twemoji</b> — ${esc(T('cr.twemoji'))} <b>CC-BY 4.0</b> · <code>@twemoji/svg</code> v15.0.0<br><a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">github.com/jdecked/twemoji</a></li>
+      <li><b>Noto Emoji</b> — ${esc(T('cr.noto'))} <b>Apache License 2.0</b> · <code>@svgmoji/noto</code> v3.2.0<br><a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">github.com/googlefonts/noto-emoji</a></li>
+      <li><b>Emojibase</b> — ${esc(T('cr.emojibase'))} (MIT) · <code>emojibase-data</code> v18<br><a href="https://emojibase.dev" target="_blank" rel="noopener">emojibase.dev</a></li>
+      <li><b>${esc(T('cr.icons'))}</b> — ${esc(T(ICON_SOURCE.key))} · ${esc(ICON_SOURCE.license)}${ICON_SOURCE.url ? `<br><a href="${esc(ICON_SOURCE.url)}" target="_blank" rel="noopener">${esc(ICON_SOURCE.url.replace(/^https?:\/\//, ''))}</a>` : ''}</li>
+      <li><b>svgpath</b> (MIT) — ${esc(T('cr.svgpath'))} · v2.6.0</li>
+      <li><b>Paper.js</b> (MIT) — ${esc(T('cr.paper'))} · v0.12.18 · <a href="http://paperjs.org" target="_blank" rel="noopener">paperjs.org</a></li>
+      ${document.getElementById('music-data') ? `<li><b>No Signal (jersey club mix)</b> — ${esc(T('cr.music'))}</li>` : ''}
+      <li><b>${esc(T('cr.partsT'))}</b> — ${esc(T('cr.parts'))}</li>
+    </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
+    box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
+  }
+  function settings() {
+    const o = ED.opts;
+    const tg = (k, l, d) => `<label class="toggle"><span>${esc(T(l))}${d ? `<br><span class="note">${esc(T(d))}</span>` : ''}</span><input type="checkbox" data-sopt="${k}" ${o[k] ? 'checked' : ''}></label>`;
+    open(`${head(T('set.title'))}
+      <div class="mrow"><label>${esc(T('set.lang'))}</label><div class="seg" id="sLang">${[['en', 'English'], ['th', 'ไทย']].map(([k, n]) => `<button data-l="${k}" class="${I18N.lang === k ? 'on' : ''}" lang="${k}">${n}</button>`).join('')}</div></div>
+      <div class="mrow"><label>${esc(T('set.gridSize'))}</label><div class="seg" id="sGrid">${[8, 16, 32].map(g => `<button data-g="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
+      <div class="mrow"><label>${esc(T('set.nudge'))}</label><div class="seg" id="sNudge">${[1, 2, 4, 8].map(g => `<button data-n="${g}" class="${o.nudge === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
+      <div class="mrow"><label>${esc(T('set.bg'))}</label><div class="seg" id="sBg">${[['checker', 'set.bg.checker'], ['white', 'set.bg.white'], ['dark', 'set.bg.dark']].map(([k, n]) => `<button data-b="${k}" class="${o.bg === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
+      ${tg('grid', 'set.grid')}${tg('snap', 'set.snap', 'set.snapD')}${tg('guides', 'set.guides', 'set.guidesD')}${tg('snapCenter', 'set.snapCenter', 'set.snapCenterD')}${tg('reduce', 'set.reduce', 'set.reduceD')}
+      <div class="mrow"><label>${esc(T('set.cursor'))}</label><div class="seg" id="sCur">${[['custom', 'set.cursor.custom'], ['system', 'set.cursor.system']].map(([k, n]) => `<button data-cm="${k}" class="${CURSOR.prefs.mode === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
+      <div class="mrow"><label>${esc(T('set.cursorSize'))}</label><div class="seg" id="sCurSz">${[['s', 'S'], ['m', 'M'], ['l', 'L']].map(([k, n]) => `<button data-cz="${k}" class="${CURSOR.prefs.size === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+      <label class="toggle"><span>${esc(T('set.touchCur'))}<br><span class="note">${esc(T('set.touchCurD'))}</span></span><input type="checkbox" data-curtouch ${CURSOR.prefs.touch ? 'checked' : ''}></label>
+      ${document.getElementById('music-data') ? `<label class="toggle"><span>${esc(T('set.music'))}<br><span class="note">${esc(T('set.musicD'))}</span></span><input type="checkbox" data-music ${MUSIC.prefs.on && (MUSIC.playing || MUSIC.blocked) ? 'checked' : ''}></label>
+      ${SL.html({ variant: 'percent', label: T('set.musicVol'), attrs: 'data-musicvol', value: MUSIC.prefs.vol, def: 35, compact: true })}` : ''}
+      <p class="note">${esc(T('set.altNote'))}</p>`);
+    SL.refresh(box());
+    const b = box();
+    b.onclick = e => {
+      if (e.target.closest('[data-close]')) return closeModal();
+      const l = e.target.closest('[data-l]'); if (l) { I18N.setLang(l.dataset.l); settings(); return; }
+      const cm = e.target.closest('[data-cm]'), cz = e.target.closest('[data-cz]');
+      if (cm || cz) { if (cm) CURSOR.setPref('mode', cm.dataset.cm); else CURSOR.setPref('size', cz.dataset.cz); e.target.closest('.seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === (cm || cz))); return; }
+      const g = e.target.closest('[data-g]'), n = e.target.closest('[data-n]'), bg = e.target.closest('[data-b]');
+      if (g) ED.setOpt('gridSize', +g.dataset.g); if (n) ED.setOpt('nudge', +n.dataset.n); if (bg) ED.setOpt('bg', bg.dataset.b);
+      if (g || n || bg) e.target.closest('.seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === (g || n || bg)));
+    };
+    b.onchange = e => { if (e.target.dataset.sopt) ED.setOpt(e.target.dataset.sopt, e.target.checked); if ('curtouch' in e.target.dataset) CURSOR.setPref('touch', e.target.checked); if ('music' in e.target.dataset) MUSIC.setOn(e.target.checked); };
+    b.oninput = e => { if ('musicvol' in e.target.dataset) MUSIC.setVol(parseFloat(e.target.value) || 0); };
+  }
+  function init() {
+    modal().addEventListener('pointerdown', e => { if (e.target === modal()) closeModal(); });
+    DOC.on(w => { if (w === 'commit') { status('saving', 'save.saving'); autosave(); } });
+    const flush = () => { if (DOC.items.length || U.store.get('em.autosave', null)) U.store.set('em.autosave', projectData(current.name)); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    I18N.on(() => { const el = $('#saveState'); if (el && el.dataset.key) el.querySelector('.st').textContent = T(el.dataset.key, JSON.parse(el.dataset.p || '{}')); });
+    status('', 'save.ready');
+    dlCap();
+  }
+  return { init, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, saveFile, settings, projectName, setProjectName, loadData, projectData };
+})();
+
+/* ===== Boot ===== */
+window.APP_READY = (async function boot() {
+  try { await DB.ready; } catch (e) { }
+  DEDUP.loadState(); AS.attachDB();
+  if (typeof PAL !== 'undefined') PAL.init();
+  const curReady = CURSOR.init();
+  RIPPLE.init(); MUSIC.init();
+  SL.init(); R.init(); ED.init(); UI.init(); IO.init();
+  if (!IO.restore()) DOC.commit();
+  ED.fit(); UI.refreshAll();
+  await Promise.race([curReady, new Promise(r => setTimeout(r, 2000))]);
+  return true;
+})();

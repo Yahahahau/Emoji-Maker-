@@ -1,0 +1,116 @@
+import json
+from playwright.sync_api import sync_playwright
+R=[]
+def ok(name,cond,info=''):
+  R.append((name,bool(cond))); print(('PASS' if cond else 'FAIL'),name,info)
+with sync_playwright() as p:
+  b=p.chromium.launch(executable_path='/usr/bin/google-chrome')
+  ctx=b.new_context(viewport={'width':1440,'height':900})
+  pg=ctx.new_page(); errs=[]
+  pg.on('pageerror',lambda e: errs.append(str(e)))
+  pg.route('**/fonts.*/**', lambda r: r.abort())
+  pg.goto('file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','dist','index.html'))); pg.wait_for_function('window.APP_READY'); pg.evaluate('window.APP_READY')
+  ok('db mode idb', pg.evaluate('DB.mode')=='idb')
+  pg.evaluate("""()=>{ DOC.setItems([]); const it=DOC.addAsset('tw-1f97a',256,256,300); DOC.select([it.id]); DOC.commit(); }""")
+  pg.wait_for_timeout(300)
+  # --- slider drag
+  tr=pg.locator('[data-sec=appearance] .sld:has([data-f=op]) .sldTrack')
+  tr.scroll_into_view_if_needed(); bb=tr.bounding_box()
+  pg.mouse.move(bb['x']+bb['width']*0.9,bb['y']+bb['height']/2); pg.mouse.down()
+  pg.mouse.move(bb['x']+bb['width']*0.5,bb['y']+bb['height']/2,steps=6); 
+  live=pg.evaluate('DOC.selected()[0].op'); pg.mouse.up(); pg.wait_for_timeout(100)
+  op=pg.evaluate('DOC.selected()[0].op')
+  ok('slider drag live update', 0.45<=live<=0.55, live); ok('slider drag commit', 0.45<=op<=0.55, op)
+  pg.locator('[data-sec=appearance] .sld:has([data-f=op]) .sldTrack').focus(); pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(150)
+  ok('slider keyboard', abs(pg.evaluate('DOC.selected()[0].op')-(op+0.02))<1e-6, pg.evaluate('DOC.selected()[0].op'))
+  ok('slider keeps focus', pg.evaluate("!!document.activeElement.closest('.sldTrack')"))
+  pg.fill('[data-f=op]','30'); pg.locator('[data-f=op]').press('Enter'); pg.locator('[data-f=op]').blur(); pg.wait_for_timeout(150)
+  ok('slider numeric input', abs(pg.evaluate('DOC.selected()[0].op')-0.3)<1e-6)
+  pg.fill('[data-f=op]','500'); pg.locator('[data-f=op]').blur(); pg.wait_for_timeout(150)
+  ok('slider clamps', pg.evaluate('DOC.selected()[0].op')==1, pg.evaluate('DOC.selected()[0].op'))
+  pg.evaluate('UI.undo ? 0 : 0')
+  # --- per-element colour: element 4 (left pupil)
+  before=pg.evaluate("R.partsOf(R.itemMarkup(DOC.selected()[0]).s).map(p=>p.fill)")
+  pg.click('[data-cpick="part:3"]'); pg.wait_for_selector('#cstudio.show')
+  pg.fill('[data-ch=hex]','#3366ff'); pg.wait_for_timeout(150)
+  live=pg.evaluate("R.partsOf(R.itemMarkup(DOC.selected()[0]).s).map(p=>p.fill)")
+  ok('color live preview', live[3]=='#3366ff', live[3])
+  pg.click('#cstudio [data-cs=cancel] >> nth=-1'); pg.wait_for_timeout(150)
+  after=pg.evaluate("R.partsOf(R.itemMarkup(DOC.selected()[0]).s).map(p=>p.fill)")
+  ok('color cancel restores', after==before)
+  pg.click('[data-cpick="part:3"]'); pg.fill('[data-ch=hex]','#3366ff'); pg.wait_for_timeout(100); pg.click('#cstudio [data-cs=apply]'); pg.wait_for_timeout(200)
+  after=pg.evaluate("R.partsOf(R.itemMarkup(DOC.selected()[0]).s).map(p=>p.fill)")
+  ok('per-element apply only that element', after[3]=='#3366ff' and [a for i,a in enumerate(after) if i!=3]==[a for i,a in enumerate(before) if i!=3], after)
+  ok('recent colour saved', pg.evaluate("PAL.recent()[0]")=='#3366ff')
+  # alpha
+  pg.click('[data-cpick="part:0"]'); pg.fill('[data-ch=hex]','#ff000080'); pg.wait_for_timeout(100); pg.click('#cstudio [data-cs=apply]'); pg.wait_for_timeout(200)
+  mk=pg.evaluate("R.itemMarkup(DOC.selected()[0]).s")
+  ok('alpha → fill-opacity', 'fill-opacity="0.502"' in mk, mk[:160])
+  pg.keyboard.press('Control+z'); pg.wait_for_timeout(200)
+  ok('undo colour', 'fill-opacity' not in pg.evaluate("R.itemMarkup(DOC.selected()[0]).s"))
+  # RGB / HSL sync
+  pg.click('[data-cpick="part:3"]'); pg.click('#cstudio [data-fmt=rgb]'); pg.fill('[data-ch=r]','255'); pg.locator('[data-ch=r]').blur()
+  pg.click('#cstudio [data-fmt=hex]'); hexv=pg.input_value('[data-ch=hex]'); ok('RGB→HEX sync', hexv.lower()=='#ff66ff', hexv)
+  pg.click('#cstudio [data-fmt=hsl]'); h=pg.input_value('[data-ch=hh]'); ok('HSL shown', h=='300', h)
+  # keyboard on SV
+  pg.locator('#cstudio .csSV').focus(); pg.keyboard.press('ArrowDown'); 
+  ok('SV keyboard changes colour', pg.evaluate('CS.value()')!='#ff66ff', pg.evaluate('CS.value()'))
+  # palettes
+  pg.click('#cstudio [data-cs=newPal]'); pg.keyboard.type('Mine'); pg.keyboard.press('Tab')
+  pg.click('#cstudio [data-cs=copyPreset][data-pid=neon]')
+  pg.wait_for_timeout(100)
+  pals=pg.evaluate('PAL.list().map(p=>[p.name,p.colors.length])'); ok('palettes created+renamed', pals[0][0]=='Mine' and len(pals)==2, pals)
+  pid=pg.evaluate('PAL.list()[1].id'); pg.click(f'#cstudio [data-cs=palUp][data-pid="{pid}"]'); ok('palette reorder', pg.evaluate('PAL.list()[0].id')==pid)
+  pg.click(f'#cstudio [data-cs=palDel][data-pid="{pid}"]'); ok('palette delete', len(pg.evaluate('PAL.list()'))==1)
+  pg.click('#toast .tAct'); ok('palette undo delete', len(pg.evaluate('PAL.list()'))==2)
+  pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+  ok('escape closes studio', not pg.evaluate('CS.isOpen()'))
+  # filters
+  pg.evaluate("""()=>{ const s=document.querySelector('[data-sec=filters]'); s.classList.remove('closed'); }""")
+  pg.fill('[data-f=fltBlur]','2'); pg.locator('[data-f=fltBlur]').blur(); pg.wait_for_timeout(150)
+  svg=pg.evaluate('R.exportSVG({})'); ok('filter in export', 'feGaussianBlur' in svg)
+  # multi select fill
+  pg.evaluate("""()=>{ DOC.setItems([]); const a=DOC.addAsset('tw-1f600',150,256,120), b=DOC.addAsset('tw-1f601',300,256,120), c=DOC.addAsset('tw-1f602',450,256,120); DOC.commit(); DOC.select([a.id,b.id]); window._ids=[a.id,b.id,c.id]; }""")
+  pg.wait_for_timeout(200)
+  pg.click('[data-cpick=multiFill]'); pg.click('#cstudio [data-fmt=hex]'); pg.fill('[data-ch=hex]','#00aa00'); pg.wait_for_timeout(80); pg.click('#cstudio [data-cs=apply]'); pg.wait_for_timeout(200)
+  st=pg.evaluate("_ids.map(i=>(DOC.find(i).style||{}).fill||null)"); ok('multi fill only selected', st==['#00aa00','#00aa00',None], st)
+  # group fill after extraction
+  pg.evaluate("""async()=>{ DOC.setItems([]); const it=DOC.addAsset('tw-1f97a',256,256,300); DOC.select([it.id]); await EXT.extractSelected(); }""")
+  pg.wait_for_timeout(400)
+  gid=pg.evaluate("DOC.selected()[0].id")
+  eyes=pg.evaluate("(()=>{let g;DOC.walk(n=>{if(n.kind==='group'&&n.nameKey==='comp.sided'&&n.nameArg.side==='@side.L')g=n});return g.id})()")
+  pg.evaluate(f"DOC.select(['{eyes}'])"); pg.wait_for_timeout(200)
+  pg.click('[data-cpick=groupFill]'); pg.click('#cstudio [data-fmt=hex]'); pg.fill('[data-ch=hex]','#aa00aa'); pg.wait_for_timeout(80); pg.click('#cstudio [data-cs=apply]'); pg.wait_for_timeout(200)
+  res=pg.evaluate("(()=>{const o={in:0,out:0};DOC.walk(n=>{if(n.kind==='group')return; const f=(n.style||{}).fill; let inG=DOC.ancestors? DOC.ancestors(n.id).some(a=>a.id==='%s'):false; if(f==='#aa00aa'){inG?o.in++:o.out++;} });return o})()"%eyes)
+  ok('group fill limited to group', res['in']>=3 and res['out']==0, res)
+  ok('extraction auto-check stored', pg.evaluate(f"DOC.find('{gid}').check && DOC.find('{gid}').check.ok"))
+  # no native pickers anywhere
+  pg.evaluate(f"DOC.select(['{gid}'])"); pg.wait_for_timeout(100)
+  pg.evaluate("IO.exportDialog ? IO.exportDialog() : null")
+  n=pg.evaluate("document.querySelectorAll('input[type=range],input[type=color]').length"); ok('no native range/color inputs', n==0, n)
+  # dedup scan
+  pg.evaluate("IO.closeModal && IO.closeModal()")
+  rep=pg.evaluate("""async()=>{ const r=await DEDUP.scan(); return r.report; }"""); ok('dedup scan runs', rep['scanned']>1700, rep)
+  # upload duplicate check (same markup as tw-1f600 with ids/whitespace changed)
+  m=pg.evaluate("""async()=>{ const a=AS.get('tw-1f600'); const r=await DEDUP.check(a.vb, '  '+a.s.replace(/></g,'>\\n<')+' '); return r.matches[0]; }""")
+  ok('upload exact duplicate detected', m and m['id']=='tw-1f600' and m['kind']=='exact', m)
+  m=pg.evaluate("""async()=>{ const a=AS.get('tw-1f600'); const r=await DEDUP.check(a.vb, a.s.replace(/#FFCC4D/gi,'#FFCC4E')); return r.matches[0]; }""")
+  ok('upload visual duplicate detected', m and m['id']=='tw-1f600' and m['kind']=='visual', m)
+  # skin-tone variants are not merged
+  v=pg.evaluate("""async()=>{ const a=AS.get('tw-1f600'); const s1=await DEDUP.signature(a.vb,a.s); const s2=await DEDUP.signature(a.vb,a.s.replace(/#FFCC4D/gi,'#E0BB8F'));
+     const mk=(id,e)=>({id,e,src:'twemoji',cats:['people'],tags:'',kind:''}); return (await DEDUP.analyse([{m:mk('x1','👍🏻'),sig:s1},{m:mk('x2','👍🏽'),sig:s2}])).auto.length; }""")
+  ok('skin-tone style variants never auto-merged', v==0, v)
+  # merged ids still resolve
+  al=json.load(open('dedup.json'))['aliases']; k=next(iter(al))
+  ok('merged id resolves', pg.evaluate(f"(async()=>{{await AS.ensure('{k}'); return !!AS.get('{k}') && AS.resolve('{k}')!=='{k}'}})()"), k)
+  # old v3 project with legacy part ids
+  pg.evaluate("""async()=>{ await AS.ensure('part-eyes-b27191e4f2'); DOC.setItems([]); const it=DOC.addAsset('part-eyes-b27191e4f2',256,256,200); DOC.commit(); }"""); pg.wait_for_timeout(200)
+  ok('legacy part renders', pg.evaluate("document.querySelectorAll('[data-id=\"'+DOC.items[0].id+'\"] path').length")>0)
+  ok('legacy hidden from library', pg.evaluate("!AS.query({cat:'components'}).some(m=>m.id==='part-eyes-b27191e4f2')") if pg.evaluate("typeof AS.query") else True)
+  pg.reload(); pg.wait_for_function('window.APP_READY'); pg.evaluate('window.APP_READY')
+  ok('palettes persist (IndexedDB)', len(pg.evaluate('PAL.list()'))==2)
+  ok('recent persists', pg.evaluate('PAL.recent().length')>=2)
+  ok('project persists', pg.evaluate("DOC.items.length")==1)
+  ok('no page errors', not errs, errs[:3])
+  print(sum(1 for _,c in R if c),'/',len(R))
+  b.close()

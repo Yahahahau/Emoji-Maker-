@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SVG Emoji Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <div id="sheetBg"></div>
+  <header id="topbar">
+    <div class="tbL">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 36 36" width="22" height="22"><circle cx="18" cy="18" r="16" fill="#fff"/><circle cx="12.5" cy="15" r="2.6" fill="#1e1a2c"/><circle cx="23.5" cy="15" r="2.6" fill="#1e1a2c"/><path d="M11 21.5c2.2 4 11.8 4 14 0" stroke="#1e1a2c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+      <input class="projName" id="projName" data-t-aria="top.projName" data-t-ph="top.untitled" maxlength="60">
+      <span class="pill hideM" id="saveState" role="status"><span class="dot"></span><span class="st"></span></span>
+    </div>
+    <div class="tbM">
+      <button class="btn sq" id="bUndo" data-i="undo" data-t-aria="top.undo" data-t-tip="top.undo" data-k="Ctrl Z"></button>
+      <button class="btn sq" id="bRedo" data-i="redo" data-t-aria="top.redo" data-t-tip="top.redo" data-k="Ctrl Shift Z"></button>
+      <span class="vsep hideM"></span>
+      <div class="grp hideM">
+        <button class="btn sq" id="bZoomOut" data-i="zoomOut" data-t-aria="menu.zoomOut" data-t-tip="menu.zoomOut" data-k="−"></button>
+        <button class="btn zoomLbl" id="bZoomLbl" data-t-aria="top.zoomLevel" data-t-tip="act.fit" data-k="0">100%</button>
+        <button class="btn sq" id="bZoomIn" data-i="zoomIn" data-t-aria="menu.zoomIn" data-t-tip="menu.zoomIn" data-k="+"></button>
+      </div>
+    </div>
+    <div class="tbR">
+      <button class="btn sq hideM" id="bToggleLib" data-i="sidebarL" data-t-aria="top.toggleLib" data-t-tip="lib.title"></button>
+      <button class="btn sq hideM" id="bToggleInsp" data-i="sidebarR" data-t-aria="top.toggleInsp" data-t-tip="insp.title"></button>
+      <button class="btn sq" id="bMusic" aria-pressed="false" data-t-aria="music.play" data-t-tip="music.play"></button>
+      <button class="btn sq" id="bSettings" data-i="settings" data-t-aria="menu.settings" data-t-tip="menu.settings"></button>
+      <button class="btn sq" id="bMore" data-i="more" data-t-aria="top.more" data-t-tip="top.more"></button>
+      <button class="btn primary" id="bExport" data-t-aria="top.export"><span data-i="export"></span><span class="lbl hideM" data-t="top.export"></span></button>
+    </div>
+  </header>
+
+  <aside id="library" class="panel" data-t-aria="lib.title">
+    <div class="grabZone"><div class="grabber"></div>
+    <div class="pHead"><h2 data-t="lib.title"></h2><button class="btn sq hideM" id="libCollapse" data-i="collapseL" data-t-aria="top.collapse" data-t-tip="top.collapse"></button><button class="btn sq mOnly" data-close-sheet data-i="x" data-t-aria="common.close"></button></div></div>
+    <label class="search"><span data-i="search"></span><input id="q" type="search" data-t-ph="lib.search" autocomplete="off" data-t-aria="lib.searchAria"></label>
+    <div class="seg libTabs" id="libTabs" role="tablist"></div>
+    <div id="catNav"></div>
+    <div class="libBody" id="libBody"></div>
+    <div class="pFoot"><button class="btn solid" id="bUpload"><span data-i="upload"></span><span class="lbl" data-t="menu.upload"></span></button><input type="file" id="fUpload" accept=".svg,image/svg+xml" multiple hidden></div>
+  </aside>
+
+  <main id="canvasWrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg" role="application" data-t-aria="canvas.aria">
+      <defs>
+        <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#f0edf7"/><rect x="8" y="8" width="8" height="8" fill="#f0edf7"/></pattern>
+        <pattern id="gridP" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#6b4bff" stroke-opacity=".10" stroke-width=".6"/></pattern>
+        <pattern id="gridP4" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#6b4bff" stroke-opacity=".22" stroke-width="1"/></pattern>
+        <filter id="abShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#2a1a6a" flood-opacity=".13"/></filter>
+      </defs>
+      <g id="vp">
+        <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)" filter="url(#abShadow)"/>
+        <g id="items"></g>
+        <g id="gridLayer" pointer-events="none"><rect id="gr1" width="512" height="512" fill="url(#gridP)"/><rect id="gr2" width="512" height="512" fill="url(#gridP4)"/></g>
+        <rect id="abOutline" x="0" y="0" width="512" height="512" fill="none" stroke="#6b4bff" stroke-opacity=".45" stroke-width="1.2" vector-effect="non-scaling-stroke" pointer-events="none"/>
+        <g id="drawLayer" pointer-events="none"></g>
+      </g>
+    </svg>
+    <svg id="ovl" class="ovlLayer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g id="overlay"></g></svg>
+    <div class="hint" id="hint"><span data-i="sparkle"></span><span></span></div>
+    <div class="dock" id="toolDock" role="toolbar" data-t-aria="tool.aria">
+      <button class="btn sq on" id="tSelect" data-i="cursor" data-t-aria="tool.select" data-t-tip="tool.select" data-k="V"></button>
+      <button class="btn sq" id="tPen" data-i="pen" data-t-aria="tool.pen" data-t-tip="tool.pen" data-k="P"></button>
+      <button class="btn sq" id="tShape" data-i="shapes" data-t-aria="tool.shape" data-t-tip="tool.shape" data-k="S"></button>
+      <button class="btn sq" id="tHand" data-i="hand" data-t-aria="tool.hand" data-t-tip="tool.hand" data-k="H"></button>
+    </div>
+    <button class="btn sq edgeBtn" id="openLib" data-i="sidebarL" data-t-aria="act.openLib" data-t-tip="act.openLib"></button>
+    <button class="btn sq edgeBtn" id="openInsp" data-i="sidebarR" data-t-aria="act.openInspector" data-t-tip="act.openInspector"></button>
+    <div class="dock" id="ctx" role="toolbar" data-t-aria="ctx.aria"></div>
+    <div class="dock" id="modeBar" role="toolbar" data-t-aria="mb.aria"></div>
+    <div class="dock" id="penPop"></div>
+    <div id="mCtx" role="toolbar" data-t-aria="ctx.aria"></div>
+  </main>
+
+  <aside id="inspector" class="panel" data-t-aria="insp.title">
+    <div class="grabZone"><div class="grabber"></div>
+    <div class="pHead"><div class="seg inspTabs" id="inspTabs"><button data-tab="props" class="on" data-t="insp.props"></button><button data-tab="layers" data-t="insp.layers"></button></div>
+    <button class="btn sq hideM" id="inspCollapse" data-i="collapseR" data-t-aria="top.collapse" data-t-tip="top.collapse"></button><button class="btn sq mOnly" data-close-sheet data-i="x" data-t-aria="common.close"></button></div></div>
+    <div class="inspBody" id="inspBody"></div>
+  </aside>
+
+  <nav id="mNav" data-t-aria="nav.aria">
+    <button class="btn" id="nLib"><span data-i="library"></span><span class="lbl" data-t="nav.lib"></span></button>
+    <button class="btn" id="nDraw"><span data-i="pen"></span><span class="lbl" data-t="nav.draw"></span></button>
+    <button class="btn" id="nInsp"><span data-i="sliders"></span><span class="lbl" data-t="nav.insp"></span></button>
+    <button class="btn" id="nLayers"><span data-i="layers"></span><span class="lbl" data-t="insp.layers"></span></button>
+    <button class="btn" id="nFit"><span data-i="fit"></span><span class="lbl" data-t="nav.fit"></span></button>
+  </nav>
+</div>
+<div class="pop" id="pop" role="menu"></div>
+<div id="tip" role="tooltip"></div>
+<div class="modalBg" id="modal"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<!--DATA-->
+<script>/*JS*/</script>
+</body>
+</html>
