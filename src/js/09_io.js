@@ -173,7 +173,7 @@ const IO = (() => {
       <li><b>${esc(T('cr.icons'))}</b> — ${esc(T(ICON_SOURCE.key))} · ${esc(ICON_SOURCE.license)}${ICON_SOURCE.url ? `<br><a href="${esc(ICON_SOURCE.url)}" target="_blank" rel="noopener">${esc(ICON_SOURCE.url.replace(/^https?:\/\//, ''))}</a>` : ''}</li>
       <li><b>svgpath</b> (MIT) — ${esc(T('cr.svgpath'))} · v2.6.0</li>
       <li><b>Paper.js</b> (MIT) — ${esc(T('cr.paper'))} · v0.12.18 · <a href="http://paperjs.org" target="_blank" rel="noopener">paperjs.org</a></li>
-      ${document.getElementById('music-data') ? `<li><b>No Signal (jersey club mix)</b> — ${esc(T('cr.music'))}</li>` : ''}
+      ${document.getElementById('music-data') ? `<li><b>Different Heaven &amp; EH!DE — My Heart</b> — ${esc(T('cr.music'))}</li>` : ''}
       <li><b>${esc(T('cr.partsT'))}</b> — ${esc(T('cr.parts'))}</li>
     </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
     box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };

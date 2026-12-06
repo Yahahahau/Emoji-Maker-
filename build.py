@@ -13,8 +13,8 @@ if os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1':
   data += '<script type="application/json" id="dedup-data">' + j(json.load(open('data/dedup.json'))) + '</script>\n'
 if os.path.exists('cursors/cursors.json'):
   data += '<script type="application/json" id="cursor-data">' + j(json.load(open('cursors/cursors.json'))) + '</script>\n'
-if os.path.exists('music/no_signal.mp3'):  # remove the file to build without background music
-  data += '<script type="application/octet-stream" id="music-data" data-mime="audio/mpeg">' + base64.b64encode(open('music/no_signal.mp3', 'rb').read()).decode() + '</script>\n'
+if os.path.exists('music/my_heart.mp3'):  # remove the file to build without background music
+  data += '<script type="application/octet-stream" id="music-data" data-mime="audio/mpeg">' + base64.b64encode(open('music/my_heart.mp3', 'rb').read()).decode() + '</script>\n'
 css = open('src/style.css').read()
 vendor = '/*! svgpath v2.6.0 | MIT | github.com/fontello/svgpath */\n' + open('vendor/svgpath.min.js').read() + '\n' + open('vendor/paper-core.min.js').read()
 js = vendor + '\n' + '\n'.join(open(f).read() for f in sorted(glob.glob('src/js/*.js')))

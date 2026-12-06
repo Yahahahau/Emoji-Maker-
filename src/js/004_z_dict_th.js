@@ -260,10 +260,10 @@ I18N.add('th', {
   "music.off": "ปิดเพลง",
   "music.play": "เล่นเพลง",
   "music.mute": "ปิดเสียงเพลง",
-  "music.title": "No Signal (jersey club mix)",
+  "music.title": "Different Heaven & EH!DE – My Heart",
   "music.blocked": "แตะที่ไหนก็ได้เพื่อเริ่มเพลง",
   "set.music": "เพลงพื้นหลัง",
-  "set.musicD": "เล่นเพลง \"No Signal (jersey club mix)\" วนซ้ำ เบราว์เซอร์จะให้มีเสียงได้หลังจากที่คุณแตะครั้งแรกเท่านั้น",
+  "set.musicD": "เล่นเพลง \"My Heart\" โดย Different Heaven & EH!DE (NCS) วนซ้ำ เบราว์เซอร์จะให้มีเสียงได้หลังจากที่คุณแตะครั้งแรกเท่านั้น",
   "set.musicVol": "ระดับเสียงเพลง",
-  "cr.music": "เพลงพื้นหลัง จากเจ้าของโปรเจกต์",
+  "cr.music": "[NCS Release] — เพลงจาก NoCopyrightSounds (ncs.io) เมื่อแชร์แอปนี้ ควรให้เครดิตศิลปินและชื่อเพลง",
 });

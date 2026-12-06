@@ -42,7 +42,7 @@ with sync_playwright() as p:
   pg.keyboard.press('Escape'); pg.evaluate('IO.closeModal()')
   # credits mention
   pg.evaluate('IO.credits()'); pg.wait_for_timeout(200)
-  ok('credits lists the track', 'No Signal' in pg.evaluate("document.getElementById('modalBox').innerText"))
+  ok('credits lists the track', 'My Heart' in pg.evaluate("document.getElementById('modalBox').innerText"))
   pg.evaluate('IO.closeModal()')
   # persistence
   pg.click('#bMusic'); pg.wait_for_timeout(500)
@@ -59,7 +59,7 @@ with sync_playwright() as p:
   ok('resumes when visible again', pg.evaluate('MUSIC.playing'))
   pg.wait_for_timeout(1500)
   a=pg.evaluate("({loop:MUSIC.el.loop,paused:MUSIC.el.paused,t:MUSIC.el.currentTime,d:MUSIC.el.duration,vol:MUSIC.el.volume,err:!!MUSIC.el.error})")
-  ok('real audio element: loops, advancing, decoded 112s, no error', a['loop'] and not a['paused'] and a['t']>0.5 and 111<a['d']<113 and not a['err'], a)
+  ok('real audio element: loops, advancing, decoded ~267s, no error', a['loop'] and not a['paused'] and a['t']>0.5 and 266<a['d']<268 and not a['err'], a)
   ok('volume follows slider curve (0.8^2=0.64)', abs(a['vol']-0.64)<0.03, a)
   ok('no page errors', not errs, errs)
   # drawing/export unaffected: quick editor smoke
