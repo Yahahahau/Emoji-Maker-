@@ -381,7 +381,7 @@ const CS = (() => {
   async function onClick(e) {
     const pick = e.target.closest('[data-pick]');
     if (pick && !e.target.closest('[data-cs]')) { setColor(pick.dataset.pick); paint(); return; }
-    const f = e.target.closest('[data-fmt]'); if (f) { st.fmt = f.dataset.fmt; try { localStorage.setItem('em.csfmt', st.fmt); } catch (er) { } el.querySelectorAll('[data-fmt]').forEach(b => b.classList.toggle('on', b === f)); renderFields(); paint(); return; }
+    const f = e.target.closest('[data-fmt]'); if (f) { st.fmt = f.dataset.fmt; try { PLATFORM.kv.set('em.csfmt', st.fmt); } catch (er) { } el.querySelectorAll('[data-fmt]').forEach(b => b.classList.toggle('on', b === f)); renderFields(); paint(); return; }
     const b = e.target.closest('[data-cs]'); if (!b) return;
     const a = b.dataset.cs, pid = b.dataset.pid;
     switch (a) {
@@ -437,7 +437,7 @@ const CS = (() => {
     if (!el) { build(); el.addEventListener('contextmenu', onContext); }
     if (st) close(false, true);
     const p = CLR.parse(opts.color) || { r: 0, g: 0, b: 0, a: 1 };
-    st = { h: 0, s: 0, v: 0, a: 1, prev: CLR.toHex(p), orig: opts.original ? CLR.norm(opts.original) : null, opts, fmt: (() => { try { return localStorage.getItem('em.csfmt') || 'hex'; } catch (e) { return 'hex'; } })() };
+    st = { h: 0, s: 0, v: 0, a: 1, prev: CLR.toHex(p), orig: opts.original ? CLR.norm(opts.original) : null, opts, fmt: (() => { try { return PLATFORM.kv.get('em.csfmt') || 'hex'; } catch (e) { return 'hex'; } })() };
     setColor(p);
     shell(); paint();
     el.classList.add('show'); bg.classList.add('show'); bg.classList.toggle('dim', isMobile());

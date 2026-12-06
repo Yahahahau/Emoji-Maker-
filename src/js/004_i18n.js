@@ -2,7 +2,7 @@
 const I18N = (() => {
   const D = { en: {}, th: {} };
   let lang = 'en';
-  try { lang = JSON.parse(localStorage.getItem('em.lang')) || 'en'; } catch (e) { }
+  try { lang = JSON.parse(PLATFORM.kv.get('em.lang')) || 'en'; } catch (e) { }
   if (!['en', 'th'].includes(lang)) lang = 'en';
   const listeners = new Set();
   function T(key, p) {
@@ -20,7 +20,7 @@ const I18N = (() => {
   }
   function setLang(l) {
     if (!D[l] || l === lang) return;
-    lang = l; try { localStorage.setItem('em.lang', JSON.stringify(l)); } catch (e) { }
+    lang = l; try { PLATFORM.kv.set('em.lang', JSON.stringify(l)); } catch (e) { }
     apply(); listeners.forEach(f => f(l));
   }
   function add(l, dict) { Object.assign(D[l], dict); }

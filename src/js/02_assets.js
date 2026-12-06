@@ -27,12 +27,12 @@ const AS = (() => {
   // user uploads
   let uploads = U.store.get('em.uploads', []);
   const saveUploads = () => DB.mode === 'idb' || DB.mode === 'local' ? DB.set('uploads', uploads) : U.store.set('em.uploads', uploads);
-  // after IndexedDB is open: move uploads out of localStorage (much more room in IndexedDB) and register them
+  // after the database is open: move uploads out of the small store (much more room in the database) and register them
   function attachDB() {
     const fromDB = DB.get('uploads', null);
     if (fromDB) { fromDB.forEach(u => { if (!uploads.some(x => x.id === u.id)) uploads.push(u); }); }
     uploads.forEach(u => { if (!metas.has(u.id)) regUpload(u); });
-    if (DB.mode === 'idb') { DB.set('uploads', uploads); try { localStorage.removeItem('em.uploads'); } catch (e) { } }
+    if (DB.mode === 'idb') { DB.set('uploads', uploads); try { PLATFORM.kv.del('em.uploads'); } catch (e) { } }
     // references to merged / legacy ids are redirected to the kept asset
     favs = new Set([...favs].map(DEDUP.resolve)); saveFavs();
     recent = [...new Set(recent.map(DEDUP.resolve))]; U.store.set('em.recent', recent);

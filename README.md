@@ -2,10 +2,15 @@
 
 Single-file web app for building custom emoji from open-source SVG parts (Twemoji, Noto, and others) — layers, node editing, warp/perspective, vector pen with smoothing, export to SVG/PNG. English + Thai UI. Output is one self-contained `dist/index.html`.
 
-## Build
+## Build (one source, two targets)
 ```
-python3 build.py        # -> dist/index.html (~7.3 MB)
+python3 build.py         # main  -> dist/index.html        (artifact / web, everything)
+python3 build.py sekai   # Sekai -> dist-sekai/index.html  (no browser storage, smaller asset set, no music)
+python3 build.py all     # both — run this after every change so the two never drift
 ```
+Targets are defined in `TARGETS` in `build.py`. Both use the same `src/` and `data/`; a target only picks the platform layer
+(`src/platform/web.js` or `src/platform/sekai.js`), which data blocks are embedded, and which asset categories ship.
+The Sekai target also checks the 1.5 MB limit and the APIs Sekai forbids, and exits non-zero if either fails.
 No dependencies beyond Python 3. `dist/index.html` is committed so it can be uploaded to Sekai / hosted as-is.
 
 ## Layout
@@ -21,7 +26,7 @@ No dependencies beyond Python 3. `dist/index.html` is committed so it can be upl
 | `tests/` | Playwright/Chrome checks (`python3 tests/qa9.py` etc.; need `playwright` and Chrome at `/usr/bin/google-chrome`; run `python3 build.py` first) |
 
 ## Updating on Sekai
-Edit `src/`, run `python3 build.py`, upload `dist/index.html`.
+Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only once the build reports it is within the limit).
 
 ## Notes
 - Music: "My Heart" by Different Heaven & EH!DE, released by NoCopyrightSounds (NCS). NCS's free-use terms are written for creators on YouTube/Twitch; they do not clearly cover shipping the track inside an app. Check https://ncs.io/usage-policy or ask NCS before publishing publicly (e.g. on Sekai). Credit is in the in-app Credits dialog.

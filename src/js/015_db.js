@@ -1,6 +1,6 @@
-/* ===== DB: small key/value store on IndexedDB (localStorage fallback) =====
+/* ===== DB: key/value store on the platform database (PLATFORM.idb), falling back to PLATFORM.kv, then memory =====
    Everything is loaded into memory once at boot (DB.ready), so reads stay synchronous for the UI;
-   writes go to IndexedDB in the background. */
+   writes are persisted in the background. */
 const DB = (() => {
   const NAME = 'svg-emoji-maker', STORE = 'kv', VER = 1;
   const cache = new Map();
@@ -8,9 +8,9 @@ const DB = (() => {
   const listeners = new Set();
   function openIDB() {
     return new Promise((res, rej) => {
-      if (!('indexedDB' in window)) return rej(new Error('no idb'));
+      if (!PLATFORM.idb) return rej(new Error('no db'));
       let req;
-      try { req = indexedDB.open(NAME, VER); } catch (e) { return rej(e); }
+      try { req = PLATFORM.idb.open(NAME, VER); } catch (e) { return rej(e); }
       req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE); };
       req.onsuccess = () => res(req.result);
       req.onerror = () => rej(req.error);
@@ -32,8 +32,8 @@ const DB = (() => {
       (await all(idb)).forEach((v, k) => cache.set(k, v));
       mode = 'idb';
     } catch (e) {
-      idb = null; mode = 'local';
-      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('emdb.')) cache.set(k.slice(5), JSON.parse(localStorage.getItem(k))); } } catch (e2) { mode = 'memory'; }
+      idb = null; mode = PLATFORM.persistent ? 'local' : 'memory';
+      try { PLATFORM.kv.keys().forEach(k => { if (k.startsWith('emdb.')) cache.set(k.slice(5), JSON.parse(PLATFORM.kv.get(k))); }); } catch (e2) { mode = 'memory'; }
     }
     return mode;
   })();
@@ -42,10 +42,10 @@ const DB = (() => {
       try {
         const tx = idb.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE);
         val === undefined ? st.delete(key) : st.put(val, key);
-        tx.onerror = () => console.warn('IndexedDB write failed', tx.error);
-      } catch (e) { console.warn('IndexedDB write failed', e); }
+        tx.onerror = () => console.warn('DB write failed', tx.error);
+      } catch (e) { console.warn('DB write failed', e); }
     } else if (mode === 'local') {
-      try { val === undefined ? localStorage.removeItem('emdb.' + key) : localStorage.setItem('emdb.' + key, JSON.stringify(val)); } catch (e) { }
+      try { val === undefined ? PLATFORM.kv.del('emdb.' + key) : PLATFORM.kv.set('emdb.' + key, JSON.stringify(val)); } catch (e) { }
     }
   }
   const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));

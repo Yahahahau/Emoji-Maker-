@@ -11,9 +11,9 @@ const U = (() => {
   const r2 = v => Math.round(v * 100) / 100;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del(k) { try { localStorage.removeItem(k); } catch (e) { } }
+    get(k, d) { try { const v = PLATFORM.kv.get(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { PLATFORM.kv.set(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { try { PLATFORM.kv.del(k); } catch (e) { } }
   };
   // Prefix ids so several copies of the same SVG (gradients etc.) never collide
   function prefixIds(markup, p) {
