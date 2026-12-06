@@ -288,6 +288,12 @@ input[type=range]{accent-color:var(--accent);flex:1;min-width:0}
 .mrow>label{font-size:var(--fs2);color:var(--ink2);min-width:96px}
 .mrow .seg{flex:0 1 auto}
 .preview{border-radius:var(--r3);background:repeating-conic-gradient(#eeebf6 0 25%,#fff 0 50%) 0 0/20px 20px;display:grid;place-items:center;padding:var(--s3);margin-bottom:var(--s4);box-shadow:inset 0 0 0 1px var(--line)}
+.spImg img{max-height:min(340px,42dvh);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
+.spHint{display:flex;gap:8px;align-items:flex-start;margin:0 0 var(--s3);color:var(--ink2);font-size:var(--fs2)}.spHint .icon{flex:none;width:18px;height:18px;margin-top:1px}
+.spBtns{display:flex;flex-wrap:wrap;gap:var(--s2)}.spBtns .btn{flex:1 1 150px;justify-content:center}
+.spCode{margin-top:var(--s3)}.spCode summary{cursor:pointer;color:var(--ink2);font-size:var(--fs2);padding:6px 0}
+.spTa{width:100%;height:120px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical;user-select:text;-webkit-user-select:text}
+#spBack .icon{transform:rotate(90deg)}
 .preview img{max-width:100%;max-height:min(240px,30dvh);display:block}
 .inp{height:38px;border-radius:var(--r2);border:0;box-shadow:inset 0 0 0 1px var(--line2);padding:0 var(--s3);background:var(--surface);outline:0;user-select:text;-webkit-user-select:text;font-size:var(--fs3)}
 .inp:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -1115,6 +1121,22 @@ I18N.add('en', {
   "set.musicD": "Plays \"My Heart\" by Different Heaven & EH!DE (NCS) on a loop. Browsers only allow sound after your first tap.",
   "set.musicVol": "Music volume",
   "cr.music": "[NCS Release] — music provided by NoCopyrightSounds (ncs.io); credit the artists and track when you share this app",
+  "sp.title": "Save your emoji",
+  "sp.open": "Preview & save",
+  "sp.hintTouch": "Press and hold the picture, then tap Save to Photos (or Save Image).",
+  "sp.hintMouse": "Right-click the picture and choose \"Save image as…\", or drag it to your desktop.",
+  "sp.share": "Share / Save",
+  "sp.copyImg": "Copy image",
+  "sp.copySvg": "Copy SVG code",
+  "sp.copyJson": "Copy project JSON",
+  "sp.tryDl": "Download file",
+  "sp.svg": "SVG code — paste it into a .svg file",
+  "sp.json": "Project JSON — paste it into a .json file",
+  "sp.back": "Back to export",
+  "sp.copiedImg": "Image copied — paste it anywhere",
+  "sp.copyBlocked": "Copy is blocked here — press and hold (or right-click) the picture instead",
+  "sp.shareFail": "Sharing isn't available here — press and hold the picture instead",
+  "sp.dlMaybe": "If nothing downloaded, this site blocks downloads — save the picture instead",
 });
 
 I18N.add('th', {
@@ -1385,6 +1407,22 @@ I18N.add('th', {
   "set.musicD": "เล่นเพลง \"My Heart\" โดย Different Heaven & EH!DE (NCS) วนซ้ำ เบราว์เซอร์จะให้มีเสียงได้หลังจากที่คุณแตะครั้งแรกเท่านั้น",
   "set.musicVol": "ระดับเสียงเพลง",
   "cr.music": "[NCS Release] — เพลงจาก NoCopyrightSounds (ncs.io) เมื่อแชร์แอปนี้ ควรให้เครดิตศิลปินและชื่อเพลง",
+  "sp.title": "บันทึกอิโมจิ",
+  "sp.open": "พรีวิวและบันทึก",
+  "sp.hintTouch": "กดค้างที่รูป แล้วแตะ \"บันทึกไปยังรูปภาพ\" (หรือ \"บันทึกรูป\")",
+  "sp.hintMouse": "คลิกขวาที่รูปแล้วเลือก \"บันทึกรูปภาพเป็น…\" หรือลากรูปไปวางบนเดสก์ท็อป",
+  "sp.share": "แชร์ / บันทึก",
+  "sp.copyImg": "คัดลอกรูป",
+  "sp.copySvg": "คัดลอกโค้ด SVG",
+  "sp.copyJson": "คัดลอก JSON โปรเจกต์",
+  "sp.tryDl": "ดาวน์โหลดไฟล์",
+  "sp.svg": "โค้ด SVG — วางลงในไฟล์ .svg ได้เลย",
+  "sp.json": "JSON โปรเจกต์ — วางลงในไฟล์ .json ได้เลย",
+  "sp.back": "กลับไปหน้าส่งออก",
+  "sp.copiedImg": "คัดลอกรูปแล้ว วางที่ไหนก็ได้",
+  "sp.copyBlocked": "ที่นี่คัดลอกไม่ได้ ให้กดค้าง (หรือคลิกขวา) ที่รูปแทน",
+  "sp.shareFail": "ที่นี่แชร์ไม่ได้ ให้กดค้างที่รูปแทน",
+  "sp.dlMaybe": "ถ้าไม่มีไฟล์ดาวน์โหลด แปลว่าเว็บนี้บล็อกการดาวน์โหลด ให้บันทึกจากรูปแทน",
 });
 
 /* ===== Icon system =====
@@ -6788,8 +6826,48 @@ const IO = (() => {
         if (c === 'host_unavailable') { U.toast(T('io.hostNo')); return false; }
       }
     }
+    if (framed()) return 'preview'; // sandboxed hosts (e.g. Sekai) drop downloads silently: let the caller show the preview page
     U.download(data instanceof Blob ? data : new Blob([data], { type: mime }), filename);
     return true;
+  }
+  const framed = () => { try { return window.self !== window.top; } catch (e) { return true; } };
+  const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+
+  /* ---- save preview page: works where downloads are blocked (long-press / right-click save, copy, share) ---- */
+  async function savePreview({ fmt, name, png, svg, json, back }) {
+    const file = png ? new File([png], name + '.png', { type: 'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+    const canClipImg = !!(png && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+    const src = png ? await blobToDataURL(png) : null;
+    const text = fmt === 'json' ? json : svg;
+    const touch = matchMedia('(pointer:coarse)').matches;
+    open(`${head(T('sp.title'))}
+      ${src ? `<div class="preview spImg"><img id="spImg" src="${src}" alt="${esc(name)}.png" draggable="true"></div>
+      <p class="spHint">${icon('info')}<span>${esc(T(touch ? 'sp.hintTouch' : 'sp.hintMouse'))}</span></p>` : ''}
+      <div class="spBtns">
+        ${canShare ? `<button class="btn primary" id="spShare">${icon('upload')}<span class="lbl">${esc(T('sp.share'))}</span></button>` : ''}
+        ${canClipImg ? `<button class="btn solid" id="spCopyImg">${icon('image')}<span class="lbl">${esc(T('sp.copyImg'))}</span></button>` : ''}
+        ${text ? `<button class="btn solid" id="spCopyTxt">${icon('code')}<span class="lbl">${esc(T(fmt === 'json' ? 'sp.copyJson' : 'sp.copySvg'))}</span></button>` : ''}
+        <button class="btn" id="spDl">${icon('export')}<span class="lbl">${esc(T('sp.tryDl'))}</span></button>
+      </div>
+      ${text ? `<details class="spCode" ${fmt === 'png' ? '' : 'open'}><summary>${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}</summary><textarea class="inp spTa" id="spTa" readonly spellcheck="false"></textarea></details>` : ''}
+      <div class="mrow" style="justify-content:flex-start;margin:14px 0 0"><button class="btn" id="spBack">${icon('chev')}<span class="lbl">${esc(T('sp.back'))}</span></button></div>`);
+    const ta = $('#spTa'); if (ta) { ta.value = text; ta.onfocus = () => ta.select(); }
+    const b = box();
+    b.onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
+    $('#spBack').onclick = () => back ? back() : closeModal();
+    if ($('#spShare')) $('#spShare').onclick = () => {
+      navigator.share({ files: [file], title: name }).then(() => { }, err => { if (err && err.name !== 'AbortError') U.toast(T('sp.shareFail')); });
+    };
+    if ($('#spCopyImg')) $('#spCopyImg').onclick = () => {
+      const items = { 'image/png': Promise.resolve(png) };
+      navigator.clipboard.write([new ClipboardItem(items)]).then(() => U.toast(T('sp.copiedImg')), () => U.toast(T('sp.copyBlocked')));
+    };
+    if ($('#spCopyTxt')) $('#spCopyTxt').onclick = () => copyText(text, T('io.copied'));
+    $('#spDl').onclick = () => {
+      const fn = name + '.' + fmt, data = fmt === 'png' ? png : new Blob([text], { type: fmt === 'svg' ? 'image/svg+xml' : 'application/json' });
+      U.download(data, fn); U.toast(T('sp.dlMaybe'));
+    };
   }
   async function copyText(t, msg) {
     try { await navigator.clipboard.writeText(t); U.toast(msg); }
@@ -6820,6 +6898,7 @@ const IO = (() => {
       <div class="mrow" id="rowBg"><label>${esc(T('io.background'))}</label><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div>
       <div class="mrow"><label>${esc(T('io.filename'))}</label><input class="inp" id="exName" style="flex:1;min-width:140px" aria-label="${esc(T('io.filename'))}"></div>
       <div class="mrow" style="justify-content:flex-end;margin:16px 0 0">
+        <button class="btn" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button>
         <button class="btn solid" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button>
         <button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button>
       </div><div class="note" id="exNote" style="margin-top:8px"></div>`);
@@ -6844,14 +6923,24 @@ const IO = (() => {
     $('#exColor').onclick = e => { const start = ex.color; CS.open({ color: start, anchor: e.currentTarget, title: T('io.bg.color'), alpha: false, onInput: c => { ex.color = c; sync(); }, onApply: c => { ex.color = c; sync(); }, onCancel: () => { ex.color = start; sync(); } }); };
     $('#exName').value = ex.name; $('#exName').oninput = e => { ex.name = e.target.value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'my-emoji'; U.store.set('em.export', ex); };
     $('#exCopy').onclick = () => copyText(R.exportSVG({ bg: bgVal() }), T('io.copied'));
+    // everything the preview page may need, rendered before it opens so share/copy run straight from a tap
+    const outputs = async () => {
+      const svg = R.exportSVG({ bg: bgVal() });
+      if (ex.fmt === 'json') return { json: JSON.stringify(projectData(ex.name)) };
+      const px = ex.fmt === 'png' ? ex.size : 1024;
+      return { svg, png: await svgToPng(R.exportSVG({ bg: bgVal(), size: px }), px) };
+    };
+    $('#exPrevBtn').onclick = async () => { const b = $('#exPrevBtn'); b.disabled = true; try { savePreview(Object.assign({ fmt: ex.fmt, name: ex.name, back: exportDialog }, await outputs())); } catch (err) { U.toast(err.message || T('io.exportFail')); b.disabled = false; } };
     $('#exGo').onclick = async () => {
       const b = $('#exGo'); b.disabled = true;
       try {
-        if (ex.fmt === 'svg') await saveFile(ex.name + '.svg', R.exportSVG({ bg: bgVal() }), 'image/svg+xml');
-        else if (ex.fmt === 'png') await saveFile(ex.name + '.png', await svgToPng(R.exportSVG({ bg: bgVal(), size: ex.size }), ex.size), 'image/png');
-        else await saveFile(ex.name + '.json', JSON.stringify(projectData(ex.name)), 'application/json');
+        const r = await outputs();
+        const res = ex.fmt === 'svg' ? await saveFile(ex.name + '.svg', r.svg, 'image/svg+xml')
+          : ex.fmt === 'png' ? await saveFile(ex.name + '.png', r.png, 'image/png')
+          : await saveFile(ex.name + '.json', r.json, 'application/json');
+        if (res === 'preview') return savePreview(Object.assign({ fmt: ex.fmt, name: ex.name, back: exportDialog }, r));
       } catch (err) { U.toast(err.message || T('io.exportFail')); }
-      b.disabled = false;
+      if (b.isConnected) b.disabled = false;
     };
     sync();
   }
@@ -6984,7 +7073,7 @@ const IO = (() => {
     status('', 'save.ready');
     dlCap();
   }
-  return { init, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, saveFile, settings, projectName, setProjectName, loadData, projectData };
+  return { init, savePreview, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, saveFile, settings, projectName, setProjectName, loadData, projectData };
 })();
 
 /* ===== Boot ===== */
