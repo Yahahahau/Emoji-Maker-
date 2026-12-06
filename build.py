@@ -8,7 +8,7 @@
 Every target is built from the same src/ and data/; a target only chooses the platform layer
 (src/platform/<name>.js), which embedded data blocks to include, and which asset categories ship.
 Edit src/ once, run `python3 build.py all`, and both versions stay in step."""
-import json, glob, os, sys, base64, re
+import json, glob, os, sys, base64, re, gzip, subprocess
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 TARGETS = {
@@ -17,10 +17,18 @@ TARGETS = {
   'sekai': dict(out='dist-sekai', platform='sekai', music=False, dedup=False, cursors=False,
                 categories=['components', 'faces', 'catsdogs', 'people', 'body', 'accessories', 'clothing',
                             'symbols', 'food', 'nature', 'plants', 'fantasy', 'decor', 'tech'],
+                minify=True, pack=True, no_network=True,
                 limit=1_500_000, forbidden=r'\b(localStorage|sessionStorage|indexedDB)\b|\bfetch\(|XMLHttpRequest'),
 }
 
 def j(o): return json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+def minify(code):
+  terser = os.path.join('node_modules', '.bin', 'terser')
+  if not os.path.exists(terser): sys.exit('minify needs terser: run `npm install` first')
+  r = subprocess.run([terser, '--compress', 'passes=2', '--mangle', '--ecma', '2020', '--comments', 'false'], input=code.encode(), capture_output=True)
+  if r.returncode: sys.exit(r.stderr.decode()[:2000])
+  return r.stdout.decode()
 
 def build(name):
   t = TARGETS[name]
@@ -29,11 +37,20 @@ def build(name):
   if cats:
     idx['cats'] = [c for c in idx['cats'] if c[0] in cats]
     idx['index'] = [e for e in idx['index'] if e[6] in cats]
-  data = '<script type="application/json" id="asset-index">' + j(idx) + '</script>\n'
+  blocks = {'asset-index': j(idx)}
   for f in sorted(glob.glob('data/chunk_*.json')):
     k = os.path.basename(f)[6:-5]
     if cats and k not in cats: continue
-    data += f'<script type="application/json" id="chunk-{k}">' + j(json.load(open(f))) + '</script>\n'
+    blocks['chunk-' + k] = j(json.load(open(f)))
+  if t.get('pack'):
+    # Asset data (SVG part library) is gzip-compressed only to fit the platform size limit; the page decodes it with the
+    # browser's built-in DecompressionStream before the app starts. Nothing else is hidden: app code stays readable JS.
+    payload = base64.b64encode(gzip.compress(json.dumps(blocks, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)).decode()
+    data = ('<!-- Asset library data below is gzip+base64 compressed to fit the 1.5 MB limit (decoded in-page with DecompressionStream). '
+            'Full readable source: https://github.com/Yahahahau/Emoji-Maker- -->\n'
+            '<script type="application/octet-stream" id="asset-pack" data-encoding="gzip+base64">' + payload + '</script>\n')
+  else:
+    data = ''.join(f'<script type="application/json" id="{k}">{v}</script>\n' for k, v in blocks.items())
   if t['dedup'] and os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1':
     data += '<script type="application/json" id="dedup-data">' + j(json.load(open('data/dedup.json'))) + '</script>\n'
   if t['cursors'] and os.path.exists('cursors/cursors.json'):
@@ -42,9 +59,28 @@ def build(name):
     data += '<script type="application/octet-stream" id="music-data" data-mime="audio/mpeg">' + base64.b64encode(open('music/my_heart.mp3', 'rb').read()).decode() + '</script>\n'
   css = open('src/style.css').read()
   vendor = '/*! svgpath v2.6.0 | MIT | github.com/fontello/svgpath */\n' + open('vendor/svgpath.min.js').read() + '\n' + open('vendor/paper-core.min.js').read()
+  if t.get('no_network'):
+    # Paper.js has one helper that loads SVG/JSON from a URL (never used by this app). Sekai forbids runtime network
+    # requests, so that helper is replaced by one that reports an error instead of making a request.
+    old = 'ot=function(n){var i=new u.XMLHttpRequest;'
+    assert old in vendor, 'paper.js changed: update the no_network patch'
+    vendor = vendor.replace(old, 'ot=function(n){n.onError&&n.onError("network requests are disabled in this build");return null;var i;')
   js = vendor + '\n' + open(f"src/platform/{t['platform']}.js").read() + '\n' + '\n'.join(open(f).read() for f in sorted(glob.glob('src/js/*.js')))
   js = js.replace("const BUILD_TARGET = 'main';", f"const BUILD_TARGET = '{name}';")
-  html = open('src/index.html').read().replace('/*CSS*/', css).replace('<!--DATA-->', data).replace('/*JS*/', js.replace('</script', '<\\/script'))
+  if t.get('minify'):
+    js = vendor + '\n' + minify(js[len(vendor):])
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S); css = re.sub(r'\s*\n\s*', '', css)
+  html = open('src/index.html').read().replace('/*CSS*/', css).replace('<!--DATA-->', data)
+  if t.get('pack'):
+    # app code waits for the asset data to be decoded, then runs exactly as in the main build
+    loader = ('(async()=>{const el=document.getElementById("asset-pack");const bin=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));'
+              'const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();const blocks=JSON.parse(txt);'
+              'for(const id in blocks){const s=document.createElement("script");s.type="application/json";s.id=id;s.textContent=blocks[id];document.body.appendChild(s);}'
+              'el.remove();const app=document.createElement("script");app.textContent=document.getElementById("app-src").textContent;document.body.appendChild(app);})();')
+    html = html.replace('<script>/*JS*/</script>', '<script type="text/plain" id="app-src">' + js.replace('</script', '<\\/script') + '</script>\n<script>' + loader + '</script>')
+    assert 'id="app-src"' in html, 'index.html must contain <script>/*JS*/</script>'
+  else:
+    html = html.replace('/*JS*/', js.replace('</script', '<\\/script'))
   os.makedirs(t['out'], exist_ok=True); open(t['out'] + '/index.html', 'w').write(html)
   size = len(html.encode())
   print(f"{name}: {size/1e6:.2f} MB -> {t['out']}/index.html")

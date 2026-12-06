@@ -10,7 +10,8 @@ python3 build.py all     # both — run this after every change so the two never
 ```
 Targets are defined in `TARGETS` in `build.py`. Both use the same `src/` and `data/`; a target only picks the platform layer
 (`src/platform/web.js` or `src/platform/sekai.js`), which data blocks are embedded, and which asset categories ship.
-The Sekai target also checks the 1.5 MB limit and the APIs Sekai forbids, and exits non-zero if either fails.
+The Sekai target also minifies the app JS (terser — run `npm install` once), gzip-compresses the asset library data
+(decoded in the page with DecompressionStream), disables Paper.js's unused URL loader, and checks the 1.5 MB limit and the APIs Sekai forbids, and exits non-zero if either fails.
 No dependencies beyond Python 3. `dist/index.html` is committed so it can be uploaded to Sekai / hosted as-is.
 
 ## Layout

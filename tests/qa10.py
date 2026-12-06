@@ -3,7 +3,7 @@ import os
 from playwright.sync_api import sync_playwright
 R=[]
 def ok(n,c,i=''): R.append((n,bool(c))); print(('PASS' if c else 'FAIL'),n,'' if c else i)
-D=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','dist','index.html'))
+D=os.path.abspath(os.path.join(os.path.dirname(__file__),'..',os.environ.get('DIST','dist'),'index.html'))
 host='/tmp/host.html'; open(host,'w').write(f'<!doctype html><body style="margin:0"><iframe id="f" src="file://{D}" sandbox="allow-scripts allow-same-origin" style="border:0;width:100vw;height:100vh"></iframe>')
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files'])

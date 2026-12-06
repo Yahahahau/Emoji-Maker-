@@ -1,0 +1,6 @@
+{
+  "name": "svg-emoji-maker",
+  "private": true,
+  "description": "Build tooling only. `npm install` once, then `python3 build.py all`.",
+  "devDependencies": { "terser": "^5" }
+}
