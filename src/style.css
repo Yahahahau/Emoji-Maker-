@@ -326,8 +326,9 @@ input[type=range]{accent-color:var(--accent);flex:1;min-width:0}
   .hideM{display:none!important}
   .mOnly{display:inline-flex}
   #toolDock,#openLib,#openInsp{display:none!important}
-  #library,#inspector{position:fixed;left:0;right:0;bottom:0;height:min(64dvh,600px);border-radius:var(--r4) var(--r4) 0 0;z-index:40;transform:translateY(102%)!important;opacity:1!important;pointer-events:auto!important;transition:transform var(--t3) var(--ease);box-shadow:var(--sh3);padding-bottom:var(--safeB)}
-  #inspector{height:min(58dvh,560px)}
+  #library,#inspector{position:fixed;left:0;right:0;bottom:0;height:min(58dvh,600px);border-radius:var(--r4) var(--r4) 0 0;z-index:40;transform:translateY(102%)!important;opacity:1!important;pointer-events:auto!important;transition:transform var(--t3) var(--ease);box-shadow:var(--sh3);padding-bottom:var(--safeB)}
+  #inspector{height:min(54dvh,560px)}
+  #sheetBg.show{background:rgba(30,26,44,.08)}
   #library.open,#inspector.open{transform:none!important}
   .grabber{display:block;width:40px;height:5px;border-radius:5px;background:var(--line2);margin:8px auto 0;flex:none}
   .grabZone{touch-action:none;padding-bottom:2px}
@@ -665,3 +666,18 @@ html.cur-lock, html.cur-lock *{cursor:var(--cur) !important}
 .ppAdv summary .chev{transform:rotate(-90deg)}
 .ppAdv[open] summary .chev{transform:rotate(0)}
 @media (max-width:720px){ #penPop{max-height:min(70vh,calc(100% - 96px - env(safe-area-inset-bottom)))} }
+
+/* short phone frames (Sekai, landscape phones, small Androids): compact library header so tiles get the room */
+@media (max-width:720px) and (max-height:820px){
+  #library{height:min(68dvh,600px)}
+  #library .pHead{padding-top:2px;padding-bottom:2px}
+  #library .pHead h2{font-size:var(--fs3)}
+  #library .search{margin-top:4px}
+  #library .search input{height:36px}
+  .libTabs{margin:6px var(--s3) 0}
+  .libTabs button{height:34px}
+  #catNav{padding-top:4px;padding-bottom:0}
+  #catNav .chip,#catNav button{height:32px;min-height:32px;font-size:var(--fs2)}
+  #libBody > .note{display:none}
+  .libInfo{margin-bottom:4px}
+}

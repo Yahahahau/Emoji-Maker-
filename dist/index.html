@@ -334,8 +334,9 @@ input[type=range]{accent-color:var(--accent);flex:1;min-width:0}
   .hideM{display:none!important}
   .mOnly{display:inline-flex}
   #toolDock,#openLib,#openInsp{display:none!important}
-  #library,#inspector{position:fixed;left:0;right:0;bottom:0;height:min(64dvh,600px);border-radius:var(--r4) var(--r4) 0 0;z-index:40;transform:translateY(102%)!important;opacity:1!important;pointer-events:auto!important;transition:transform var(--t3) var(--ease);box-shadow:var(--sh3);padding-bottom:var(--safeB)}
-  #inspector{height:min(58dvh,560px)}
+  #library,#inspector{position:fixed;left:0;right:0;bottom:0;height:min(58dvh,600px);border-radius:var(--r4) var(--r4) 0 0;z-index:40;transform:translateY(102%)!important;opacity:1!important;pointer-events:auto!important;transition:transform var(--t3) var(--ease);box-shadow:var(--sh3);padding-bottom:var(--safeB)}
+  #inspector{height:min(54dvh,560px)}
+  #sheetBg.show{background:rgba(30,26,44,.08)}
   #library.open,#inspector.open{transform:none!important}
   .grabber{display:block;width:40px;height:5px;border-radius:5px;background:var(--line2);margin:8px auto 0;flex:none}
   .grabZone{touch-action:none;padding-bottom:2px}
@@ -673,6 +674,21 @@ html.cur-lock, html.cur-lock *{cursor:var(--cur) !important}
 .ppAdv summary .chev{transform:rotate(-90deg)}
 .ppAdv[open] summary .chev{transform:rotate(0)}
 @media (max-width:720px){ #penPop{max-height:min(70vh,calc(100% - 96px - env(safe-area-inset-bottom)))} }
+
+/* short phone frames (Sekai, landscape phones, small Androids): compact library header so tiles get the room */
+@media (max-width:720px) and (max-height:820px){
+  #library{height:min(68dvh,600px)}
+  #library .pHead{padding-top:2px;padding-bottom:2px}
+  #library .pHead h2{font-size:var(--fs3)}
+  #library .search{margin-top:4px}
+  #library .search input{height:36px}
+  .libTabs{margin:6px var(--s3) 0}
+  .libTabs button{height:34px}
+  #catNav{padding-top:4px;padding-bottom:0}
+  #catNav .chip,#catNav button{height:32px;min-height:32px;font-size:var(--fs2)}
+  #libBody > .note{display:none}
+  .libInfo{margin-bottom:4px}
+}
 </style>
 </head>
 <body>
@@ -4069,13 +4085,15 @@ const ED = (() => {
   const rect = () => (wrap || stage).getBoundingClientRect();
   function toDoc(cx, cy) { const r = rect(); return [(cx - r.left - vp.tx) / vp.z, (cy - r.top - vp.ty) / vp.z]; }
   const toScr = (x, y) => [x * vp.z + vp.tx, y * vp.z + vp.ty];
-  function fit() {
+  // cover: pixels at the bottom of the canvas hidden by a bottom sheet (phones) — the artboard is fitted above it
+  function fit(cover = 0) {
     const r = rect(); if (!r.width || !r.height) return;
     const m = r.width < 560, dock = document.getElementById('toolDock');
-    const padL = m ? 16 : Math.max(56, dock.offsetLeft + dock.offsetWidth + 16), padR = m ? 16 : 56, top = m ? 56 : 64, bot = m ? 76 : 64;
+    const padL = m ? 16 : Math.max(56, dock.offsetLeft + dock.offsetWidth + 16), padR = m ? 16 : 56;
+    const top = m ? (cover ? 12 : 56) : 64, bot = cover ? cover + 12 : (m ? 76 : 64);
     vp.z = U.clamp(Math.min((r.width - padL - padR) / DOC.W, (r.height - top - bot) / DOC.H), 0.1, 8);
     vp.tx = padL + (r.width - padL - padR - DOC.W * vp.z) / 2; vp.ty = top + (r.height - top - bot - DOC.H * vp.z) / 2;
-    api.userZoomed = false; applyVP();
+    api.userZoomed = false; api.cover = cover; applyVP();
   }
   function zoomAt(factor, sx, sy) {
     const r = rect(); if (sx == null) { sx = r.width / 2; sy = r.height / 2; }
@@ -4087,7 +4105,8 @@ const ED = (() => {
     const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); zoomAt((z0 + (target - z0) * e) / vp.z, sx, sy); if (k < 1) requestAnimationFrame(step); else commitVP(); };
     requestAnimationFrame(step);
   }
-  function viewCenter() { const r = rect(); return toDoc(r.left + r.width / 2, r.top + r.height / 2); }
+  // centre of the part of the canvas the user can see (above an open bottom sheet on phones)
+  function viewCenter() { const r = rect(), h = Math.max(40, r.height - (api.cover || 0)); return toDoc(r.left + r.width / 2, r.top + h / 2); }
 
   /* ================= Selection helpers ================= */
   const single = () => { const s = DOC.selected(); return s.length === 1 ? s[0] : null; };
@@ -5741,9 +5760,20 @@ const UI = (() => {
     $('#library').classList.toggle('open', which === 'lib'); $('#inspector').classList.toggle('open', which === 'insp');
     $('#sheetBg').classList.add('show'); sheet = which; closeFloating();
     if (which === 'insp') renderInspector(true);
-    syncNav();
+    syncNav(); liftArtboard();
   }
-  function closeSheets() { $('#library').classList.remove('open'); $('#inspector').classList.remove('open'); $('#sheetBg').classList.remove('show'); sheet = null; syncNav(); }
+  function closeSheets() {
+    const was = sheet; $('#library').classList.remove('open'); $('#inspector').classList.remove('open'); $('#sheetBg').classList.remove('show'); sheet = null; syncNav();
+    if (was && lifted) { if (!ED.userZoomed) ED.fit(); else ED.cover = 0; } lifted = false;
+  }
+  // phones / short frames (e.g. Sekai): keep the artboard visible above an open sheet instead of hidden under it
+  let lifted = false;
+  function liftArtboard() {
+    if (!isMobile() || ED.userZoomed) return;
+    const p = sheet === 'lib' ? $('#library') : $('#inspector'), w = $('#canvasWrap').getBoundingClientRect();
+    const h = p.getBoundingClientRect().height, cover = Math.max(0, w.bottom - (innerHeight - h));
+    if (cover > 0 && w.height - cover > 120) { ED.fit(cover); lifted = true; }
+  }
   function showInspector(tab) { if (tab) inspTab = tab; if (isMobile()) openSheet('insp'); else { setSide('insp', true); renderInspector(true); } }
   function syncNav() {
     $('#nLib').classList.toggle('on', sheet === 'lib');

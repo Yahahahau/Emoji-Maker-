@@ -91,9 +91,20 @@ const UI = (() => {
     $('#library').classList.toggle('open', which === 'lib'); $('#inspector').classList.toggle('open', which === 'insp');
     $('#sheetBg').classList.add('show'); sheet = which; closeFloating();
     if (which === 'insp') renderInspector(true);
-    syncNav();
+    syncNav(); liftArtboard();
   }
-  function closeSheets() { $('#library').classList.remove('open'); $('#inspector').classList.remove('open'); $('#sheetBg').classList.remove('show'); sheet = null; syncNav(); }
+  function closeSheets() {
+    const was = sheet; $('#library').classList.remove('open'); $('#inspector').classList.remove('open'); $('#sheetBg').classList.remove('show'); sheet = null; syncNav();
+    if (was && lifted) { if (!ED.userZoomed) ED.fit(); else ED.cover = 0; } lifted = false;
+  }
+  // phones / short frames (e.g. Sekai): keep the artboard visible above an open sheet instead of hidden under it
+  let lifted = false;
+  function liftArtboard() {
+    if (!isMobile() || ED.userZoomed) return;
+    const p = sheet === 'lib' ? $('#library') : $('#inspector'), w = $('#canvasWrap').getBoundingClientRect();
+    const h = p.getBoundingClientRect().height, cover = Math.max(0, w.bottom - (innerHeight - h));
+    if (cover > 0 && w.height - cover > 120) { ED.fit(cover); lifted = true; }
+  }
   function showInspector(tab) { if (tab) inspTab = tab; if (isMobile()) openSheet('insp'); else { setSide('insp', true); renderInspector(true); } }
   function syncNav() {
     $('#nLib').classList.toggle('on', sheet === 'lib');

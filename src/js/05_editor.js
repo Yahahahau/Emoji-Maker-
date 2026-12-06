@@ -94,13 +94,15 @@ const ED = (() => {
   const rect = () => (wrap || stage).getBoundingClientRect();
   function toDoc(cx, cy) { const r = rect(); return [(cx - r.left - vp.tx) / vp.z, (cy - r.top - vp.ty) / vp.z]; }
   const toScr = (x, y) => [x * vp.z + vp.tx, y * vp.z + vp.ty];
-  function fit() {
+  // cover: pixels at the bottom of the canvas hidden by a bottom sheet (phones) — the artboard is fitted above it
+  function fit(cover = 0) {
     const r = rect(); if (!r.width || !r.height) return;
     const m = r.width < 560, dock = document.getElementById('toolDock');
-    const padL = m ? 16 : Math.max(56, dock.offsetLeft + dock.offsetWidth + 16), padR = m ? 16 : 56, top = m ? 56 : 64, bot = m ? 76 : 64;
+    const padL = m ? 16 : Math.max(56, dock.offsetLeft + dock.offsetWidth + 16), padR = m ? 16 : 56;
+    const top = m ? (cover ? 12 : 56) : 64, bot = cover ? cover + 12 : (m ? 76 : 64);
     vp.z = U.clamp(Math.min((r.width - padL - padR) / DOC.W, (r.height - top - bot) / DOC.H), 0.1, 8);
     vp.tx = padL + (r.width - padL - padR - DOC.W * vp.z) / 2; vp.ty = top + (r.height - top - bot - DOC.H * vp.z) / 2;
-    api.userZoomed = false; applyVP();
+    api.userZoomed = false; api.cover = cover; applyVP();
   }
   function zoomAt(factor, sx, sy) {
     const r = rect(); if (sx == null) { sx = r.width / 2; sy = r.height / 2; }
@@ -112,7 +114,8 @@ const ED = (() => {
     const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); zoomAt((z0 + (target - z0) * e) / vp.z, sx, sy); if (k < 1) requestAnimationFrame(step); else commitVP(); };
     requestAnimationFrame(step);
   }
-  function viewCenter() { const r = rect(); return toDoc(r.left + r.width / 2, r.top + r.height / 2); }
+  // centre of the part of the canvas the user can see (above an open bottom sheet on phones)
+  function viewCenter() { const r = rect(), h = Math.max(40, r.height - (api.cover || 0)); return toDoc(r.left + r.width / 2, r.top + h / 2); }
 
   /* ================= Selection helpers ================= */
   const single = () => { const s = DOC.selected(); return s.length === 1 ? s[0] : null; };
