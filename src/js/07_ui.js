@@ -790,7 +790,7 @@ const UI = (() => {
   function renderLayers() {
     const body = $('#inspBody');
     const s = DOC.selected();
-    const bar = `<div class="ltool" role="toolbar">${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
+    const bar = `<div class="ltool" role="toolbar">${btn('dup', 'copy', T('act.dup'), s.length ? '' : 'disabled')}${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
     if (!DOC.items.length) { body.innerHTML = bar + `<div class="empty">${esc(T('layer.empty'))}</div>`; return; }
     const scroll = body.scrollTop;
     body.innerHTML = bar + `<div class="layers" role="tree">${layerRows(DOC.items, 0, []).join('')}</div><p class="note" style="margin-top:10px">${esc(T('layer.help'))}</p>`;

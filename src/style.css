@@ -386,6 +386,7 @@ html.cur-lock, html.cur-lock *{cursor:var(--cur) !important}
 .crumbs button:hover{background:var(--accentSoft);color:var(--accentInk)}
 .crumbs b{color:var(--ink);font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ltool{display:flex;gap:2px;padding:var(--s2) 0;position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ltool .btn.sq{flex:1 1 0;min-width:0;width:auto;max-width:40px}
 .layer{padding-left:calc(2px + var(--d,0) * 14px)}
 .layer .tw{width:18px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--ink3);flex:none}
 .layer .tw .icon{width:14px;height:14px;transform:rotate(-90deg);transition:transform var(--t2) var(--ease)}

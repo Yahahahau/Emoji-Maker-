@@ -394,6 +394,7 @@ html.cur-lock, html.cur-lock *{cursor:var(--cur) !important}
 .crumbs button:hover{background:var(--accentSoft);color:var(--accentInk)}
 .crumbs b{color:var(--ink);font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ltool{display:flex;gap:2px;padding:var(--s2) 0;position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ltool .btn.sq{flex:1 1 0;min-width:0;width:auto;max-width:40px}
 .layer{padding-left:calc(2px + var(--d,0) * 14px)}
 .layer .tw{width:18px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--ink3);flex:none}
 .layer .tw .icon{width:14px;height:14px;transform:rotate(-90deg);transition:transform var(--t2) var(--ease)}
@@ -6459,7 +6460,7 @@ const UI = (() => {
   function renderLayers() {
     const body = $('#inspBody');
     const s = DOC.selected();
-    const bar = `<div class="ltool" role="toolbar">${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
+    const bar = `<div class="ltool" role="toolbar">${btn('dup', 'copy', T('act.dup'), s.length ? '' : 'disabled')}${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
     if (!DOC.items.length) { body.innerHTML = bar + `<div class="empty">${esc(T('layer.empty'))}</div>`; return; }
     const scroll = body.scrollTop;
     body.innerHTML = bar + `<div class="layers" role="tree">${layerRows(DOC.items, 0, []).join('')}</div><p class="note" style="margin-top:10px">${esc(T('layer.help'))}</p>`;
