@@ -75,7 +75,7 @@ with sync_playwright() as p:
   pg.evaluate("ED.setTool('hand')"); ok('tool switch releases lock', not pg.evaluate("document.documentElement.classList.contains('cur-lock')")); pg.mouse.up(); pg.evaluate("ED.setTool('select')")
   pg.evaluate("CURSOR.lock('move')"); pg.evaluate("IO.settings()"); ok('opening a dialog releases lock', not pg.evaluate("document.documentElement.classList.contains('cur-lock')"))
   ok('settings has cursor options', pg.locator('[data-cm=system]').count()==1 and pg.locator('[data-cz=l]').count()==1 and pg.locator('[data-curtouch]').count()==1)
-  pg.click('[data-cz=l]'); ok('size L bigger', pg.evaluate("CURSOR.info('select').size")>pg.evaluate("Math.round(24)"))
+  pg.click('[data-pane=cursor]'); pg.click('[data-cz=l]'); ok('size L bigger', pg.evaluate("CURSOR.info('select').size")>pg.evaluate("Math.round(24)"))
   pg.click('[data-cz=m]')
   pg.click('[data-cm=system]')
   ok('system mode → native keywords', pg.evaluate("getComputedStyle(document.body).cursor")=='auto' and pg.evaluate("CURSOR.css('resize:45')")=='nwse-resize')

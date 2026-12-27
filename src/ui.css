@@ -177,3 +177,101 @@ input,textarea{font-family:var(--font)}
 .spLink b{font-size:var(--fs3)}.spLink .note{margin:4px 0 var(--s3)}
 a.btn{text-decoration:none}
 .modal:focus{outline:0}
+
+/* ===== 2.2 layout: one grid, even controls, quiet shortcuts ===== */
+/* shortcuts in menus and tooltips: plain, aligned right, only with a keyboard */
+.pop .mi .k,.cmdList .k{margin-left:auto;padding-left:var(--s5);font-size:var(--fs1);color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html:not(.kb) .pop .mi .k,html:not(.kb) .cmdList .k,html:not(.kb) #tip kbd{display:none}
+.pop{min-width:220px;padding:var(--s2)}
+.pop .mi{gap:10px;padding:0 10px}
+.pop hr{margin:6px 10px}
+#tip{padding:6px 10px;font-weight:500}
+#tip kbd{margin-left:var(--s2)}
+/* key caps, only in the shortcut list */
+.keys{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--ink3);font-size:var(--fs1)}
+.keys kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--surface);color:var(--ink);font:600 12px/1 var(--font);box-shadow:0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+.keysGrid{columns:2;column-gap:var(--s4)}
+.keysGrid section{break-inside:avoid;margin-bottom:var(--s4);padding:var(--s3) var(--s4) var(--s2);border-radius:var(--r2);background:var(--surface2)}
+.keysGrid h4{margin:0 0 var(--s1);font-size:var(--fs2);font-weight:700;color:var(--ink)}
+.keysGrid ul,.tipList{list-style:none;margin:0;padding:0}
+.keysGrid li{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:36px;font-size:var(--fs2);color:var(--ink2);border-radius:var(--r1)}
+.keysGrid li+li{border-top:1px solid var(--line)}
+.keysGrid li.hit{animation:keyHit 900ms var(--out)}
+.keysGrid li.hit kbd{animation:keyDown 260ms var(--out)}
+@keyframes keyHit{0%,45%{background:var(--accentSoft);color:var(--accentInk);box-shadow:0 0 0 6px var(--accentSoft)}}
+@keyframes keyDown{40%{transform:translateY(2px);box-shadow:0 0 0 1px var(--line2)}}
+.keysNote{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3)}.keysNote .icon{width:18px;height:18px}
+.helpTabs{max-width:340px;margin-bottom:var(--s4)}
+.tipList li{display:flex;gap:var(--s3);padding:var(--s3) 0;font-size:var(--fs3);line-height:1.55;color:var(--ink2)}
+.tipList li+li{border-top:1px solid var(--line)}
+.tipList .icon{color:var(--accent);margin-top:1px}
+.helpCard{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s4)}
+.helpCard .btn{background:var(--surface2);height:44px;padding:0 var(--s2)}
+/* segmented controls: equal cells that always fit their text */
+.modal .seg,.setPanes .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr)}
+.modal .seg button{height:36px;padding:0 14px;font-variant-numeric:tabular-nums}
+.modal .seg.tall button{height:54px;flex-direction:column;gap:1px}
+.seg.tall b{font-size:var(--fs3);font-weight:600}.seg.tall small{font-size:var(--fs1);font-weight:400;color:var(--ink3)}
+.modal .btn,.modal .inp{height:40px}.modal h3 .btn,.modal .btn.tiny{height:36px}
+.modal{padding:var(--s5) var(--s6) var(--s6)}
+/* export */
+.exGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--s6);align-items:start}
+.exGrid .preview{margin:0;aspect-ratio:1}
+.exGrid .preview img{max-height:100%}
+.exSide{display:flex;flex-direction:column;gap:var(--s4)}
+.frow{display:flex;flex-direction:column;gap:6px}
+.flab{font-size:var(--fs2);font-weight:600;color:var(--ink2)}
+.fline{display:flex;gap:var(--s2);align-items:center}.fline .seg{flex:1}
+.exPx{width:92px;height:42px;flex:none}
+.fext{position:relative}.fext .inp{width:100%;padding-right:60px}.fext span{position:absolute;right:14px;top:0;height:40px;display:grid;place-items:center;color:var(--ink3);font-size:var(--fs2)}
+.fline .cbtn{width:42px;height:42px;border-radius:var(--r2)}
+.mFoot{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line)}.mFoot .grow{flex:1}
+.mFoot .btn{padding:0 var(--s4)}
+/* settings */
+.setGrid{display:grid;grid-template-columns:168px minmax(0,1fr);gap:var(--s6);min-height:430px}
+.setNav{display:flex;flex-direction:column;gap:2px}
+.setNav button{display:flex;align-items:center;gap:10px;height:42px;padding:0 var(--s3);border:0;border-radius:var(--r2);background:none;color:var(--ink2);font-size:var(--fs3);font-weight:500;text-align:left;transition:background var(--t1),color var(--t1)}
+.setNav button:hover{background:var(--surface2)}
+.setNav button.on{background:var(--accentSoft);color:var(--accentInk);font-weight:600}
+.setPanes .thGrid{margin-bottom:var(--s4);grid-template-columns:repeat(4,minmax(0,1fr))}
+.srows>*{min-height:56px;padding:10px 0;margin:0;border-top:1px solid var(--line)}
+.srows>:first-child{border-top:0}
+.thGrid+.srows>:first-child{border-top:1px solid var(--line)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:var(--s4)}
+.srow,.srows .toggle{font-size:var(--fs3);color:var(--ink)}
+.srow>span:first-child .note{display:block}
+.srow .seg{flex:none}
+/* inspector */
+#modeSeg{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:1fr}
+#modeSeg button{height:52px;flex-direction:column;gap:3px;padding:0 2px;font-size:var(--fs1)}
+#modeSeg button .icon{width:18px;height:18px}
+/* library: filter beside the count instead of its own row */
+.libInfo{align-items:center;margin:0 2px var(--s2);min-height:30px}
+.libInfo b{flex:0 1 auto}.libInfo span{margin-right:auto}
+.srcBtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:0;border-radius:var(--r1);background:var(--surface2);color:var(--ink2);font-size:var(--fs1);font-weight:600;flex:none}
+.srcBtn .icon{width:14px;height:14px}
+.srcBtn.on{background:var(--accentSoft);color:var(--accentInk)}
+.srcBtn:hover{background:var(--surface3)}
+/* the toolbar for the selected part has one fixed home above the artboard */
+#ctx{left:50%;top:8px;transform:translate(-50%,-12px) scale(.94)}
+#ctx.show{transform:translate(-50%,0)}
+.pill.mem .dot{background:var(--sun)}
+.pill .st{overflow:hidden;text-overflow:ellipsis}
+@media (min-width:721px){.modal.wide{width:min(820px,100%)}}
+@media (max-width:720px){
+  .modal{padding:var(--s4)}
+  .keysGrid{columns:1}
+  .exGrid{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+  .exGrid .preview{aspect-ratio:auto;height:min(200px,26dvh)}.exGrid .preview img{max-height:min(176px,23dvh)}
+  .modal .seg button{padding:0 8px}
+  .mFoot{flex-wrap:wrap}.mFoot .grow{display:none}.mFoot .btn{flex:1 1 40%}.mFoot .primary{order:-1;flex:1 1 100%;height:48px}
+  .setGrid{grid-template-columns:minmax(0,1fr);gap:var(--s3);min-height:0}
+  .setNav{flex-direction:row;gap:4px}.setNav button{flex:1;flex-direction:column;gap:3px;height:56px;padding:0;justify-content:center;font-size:var(--fs1)}
+  .setPanes .thGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .srow{flex-wrap:wrap;gap:var(--s2)}.srow .seg{flex:1 1 auto}
+  .helpTabs{max-width:none}
+}
+@media (max-width:360px){.exPx{width:76px}}
+
+.secPad .bRow:not(.even) .btn:has(.lbl){flex:1 1 auto}
+@media (min-width:1000px){.modal.xwide{width:min(1080px,100%)}.modal.xwide .keysGrid{columns:3}}

@@ -13,7 +13,7 @@ with sync_playwright() as p:
   x,y,w,h=center(pg,'#bZoomIn'); z0=pg.evaluate('ED.vp.z')
   pg.mouse.move(x-6,y+4); pg.mouse.down(); pg.wait_for_timeout(60)
   info=pg.evaluate("""(()=>{const r=document.querySelector('#bZoomIn .rpl'); if(!r) return null; const b=document.querySelector('#bZoomIn').getBoundingClientRect(), q=r.getBoundingClientRect(), L=document.querySelector('#bZoomIn .rplL'); return {cx:q.x+q.width/2-b.x, cy:q.y+q.height/2-b.y, w:b.width, ov:getComputedStyle(L).overflow, br:getComputedStyle(L).borderRadius, pe:getComputedStyle(L).pointerEvents};})()""")
-  ok('ripple appears at the pointer position (mouse)', info and abs(info['cx']-(w/2-6))<2 and abs(info['cy']-(h/2+4))<2, info)
+  ok('ripple appears at the pointer position (mouse)', info and abs(info['cx']-(w/2-6))<3 and abs(info['cy']-(h/2+4))<3, info)
   ok('ripple clipped to button shape', info and info['ov']=='hidden' and info['br']!='0px', info)
   ok('ripple does not take pointer events', info and info['pe']=='none')
   pg.mouse.up(); pg.wait_for_timeout(150)

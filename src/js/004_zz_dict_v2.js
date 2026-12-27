@@ -1,5 +1,10 @@
 /* strings added in 2.0 */
 I18N.add('en', {
+  'save.saved': 'Saved', 'save.savedTip': 'Saved in this browser at {t}', 'save.mem': 'Not saved after closing', 'save.memTip': 'This app cannot save here. Copy Project JSON from Export to keep your work.',
+  'help.title': 'Shortcuts & help', 'keys.touch': 'These work when a keyboard is connected.', 'key.w.drag': 'drag', 'key.w.click': 'click', 'key.w.dbl': 'Double-click',
+  'keys.g.tools': 'Tools', 'keys.g.edit': 'Edit', 'keys.g.arrange': 'Arrange', 'keys.g.move': 'Move & select', 'keys.g.modes': 'Transform', 'keys.g.view': 'View & app',
+  'keys.short': 'Shortcuts', 'mode.perspS': 'Persp.', 'keys.cut': 'Cut', 'keys.nudge': 'Move a little', 'keys.nudge10': 'Move 10 px', 'keys.noSnap': 'Move without snapping', 'keys.deep': 'Select inside a group', 'keys.enter': 'Open group, edit points', 'keys.pivot': 'Move pivot', 'keys.back': 'Cancel, step out', 'keys.pan': 'Pan canvas',
+  'io.f.png': 'Picture', 'io.f.svg': 'Vector', 'io.f.json': 'Edit later', 'set.p.look': 'Appearance', 'set.p.canvas': 'Canvas', 'set.p.cursor': 'Cursor', 'set.p.sound': 'Sound',
   'sp.full': 'Full-screen picture', 'sp.backApp': 'Back', 'sp.hold': 'Press and hold the picture to save it', 'sp.hintTouch': 'Press and hold the picture, then choose Save to Photos or Download image.',
   'sp.linkT': 'Holding does nothing? Use a link', 'sp.linkD': 'Uploads the picture to Sekai. Anyone who has the link can open it.', 'sp.linkGo': 'Create picture link', 'sp.linkBusy': 'Uploading…', 'sp.linkOk': 'Link ready. Open it in your browser, then hold the picture or use the menu to download.', 'sp.linkOpen': 'Open picture', 'sp.linkCopy': 'Copy link', 'sp.linkCopied': 'Link copied', 'sp.linkFail': 'Sekai did not return a link. Check your connection and try again, or use Full-screen picture.', 'sp.linkRetry': 'Try again',
   'sp.pageT': 'Other way: replace the app with the picture', 'sp.pageD': 'Closes the editor and shows only the picture file. Your emoji will be gone unless you copied its Project JSON first.', 'sp.pageGo': 'Close editor and show picture',
@@ -12,6 +17,11 @@ I18N.add('en', {
   'io.pasteJson': 'Paste project code', 'io.pasteNote': 'Paste the project code you copied from Export → Project JSON.', 'io.pasteOpen': 'Open project', 'set.look': 'Theme'
 });
 I18N.add('th', {
+  'save.saved': 'บันทึกแล้ว', 'save.savedTip': 'บันทึกในเบราว์เซอร์นี้เมื่อ {t}', 'save.mem': 'ปิดแล้วงานจะหาย', 'save.memTip': 'ที่นี่แอปบันทึกงานเองไม่ได้ คัดลอก Project JSON จากหน้าส่งออกเพื่อเก็บงาน',
+  'help.title': 'คีย์ลัดและวิธีใช้', 'keys.touch': 'ใช้ได้เมื่อเชื่อมต่อคีย์บอร์ด', 'key.w.drag': 'ลาก', 'key.w.click': 'คลิก', 'key.w.dbl': 'ดับเบิลคลิก',
+  'keys.g.tools': 'เครื่องมือ', 'keys.g.edit': 'แก้ไข', 'keys.g.arrange': 'จัดเรียง', 'keys.g.move': 'ขยับและเลือก', 'keys.g.modes': 'แปลงรูป', 'keys.g.view': 'มุมมองและแอป',
+  'keys.short': 'คีย์ลัด', 'mode.perspS': 'มุมมอง', 'keys.cut': 'ตัด', 'keys.nudge': 'ขยับทีละนิด', 'keys.nudge10': 'ขยับ 10 px', 'keys.noSnap': 'ลากแบบไม่เกาะเส้น', 'keys.deep': 'เลือกชิ้นข้างในกลุ่ม', 'keys.enter': 'เข้ากลุ่ม / แก้จุดเส้น', 'keys.pivot': 'ย้ายจุดหมุน', 'keys.back': 'ยกเลิก / ถอยออก', 'keys.pan': 'เลื่อนผืนงาน',
+  'io.f.png': 'รูปภาพ', 'io.f.svg': 'เวกเตอร์', 'io.f.json': 'ไว้แก้ต่อ', 'set.p.look': 'หน้าตา', 'set.p.canvas': 'ผืนงาน', 'set.p.cursor': 'เคอร์เซอร์', 'set.p.sound': 'เสียง',
   'sp.full': 'เปิดรูปเต็มจอ', 'sp.backApp': 'กลับ', 'sp.hold': 'กดค้างที่รูปเพื่อบันทึก', 'sp.hintTouch': 'กดค้างที่รูป แล้วเลือกบันทึกไปยังรูปภาพ หรือดาวน์โหลดรูปภาพ',
   'sp.linkT': 'กดค้างแล้วไม่มีอะไรขึ้น? ใช้ลิงก์แทน', 'sp.linkD': 'จะอัปรูปไปที่ Sekai ใครมีลิงก์ก็เปิดดูได้', 'sp.linkGo': 'สร้างลิงก์รูป', 'sp.linkBusy': 'กำลังอัปโหลด…', 'sp.linkOk': 'ได้ลิงก์แล้ว เปิดในเบราว์เซอร์ แล้วกดค้างที่รูปหรือใช้เมนูเพื่อดาวน์โหลด', 'sp.linkOpen': 'เปิดรูป', 'sp.linkCopy': 'คัดลอกลิงก์', 'sp.linkCopied': 'คัดลอกลิงก์แล้ว', 'sp.linkFail': 'Sekai ไม่ส่งลิงก์กลับมา เช็กเน็ตแล้วลองใหม่ หรือใช้ เปิดรูปเต็มจอ', 'sp.linkRetry': 'ลองใหม่',
   'sp.pageT': 'อีกวิธี: ปิดแอปแล้วโชว์รูปแทน', 'sp.pageD': 'จะปิดหน้าแก้ไขแล้วเหลือแค่ไฟล์รูป อิโมจิที่ทำอยู่จะหาย ถ้ายังไม่ได้คัดลอก Project JSON ไว้', 'sp.pageGo': 'ปิดหน้าแก้ไขแล้วโชว์รูป',

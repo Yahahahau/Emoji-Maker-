@@ -72,7 +72,7 @@ const ICON_SET = {
   warp: '<path d="M4 6c5-3 11 3 16 0M4 12c5-3 11 3 16 0M4 18c5-3 11 3 16 0"/><path d="M6 5.5v14M12 7v12M18 5.5v14" opacity=".5"/>',
   perspective: '<path d="M7 5h10l4 14H3z"/><path d="M12 5v14M5 12h14" opacity=".5"/>',
   pivot: '<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
-  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/>',
+  reset: '<path d="M4 5v5h5"/><path d="M4.6 10a8 8 0 1 1-.4 4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   alignL: '<path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1.5"/><rect x="7" y="14" width="7" height="4" rx="1.5"/>',
   alignCH: '<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1.5"/><rect x="8" y="14" width="8" height="4" rx="1.5"/>',
   alignR: '<path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1.5"/><rect x="10" y="14" width="7" height="4" rx="1.5"/>',

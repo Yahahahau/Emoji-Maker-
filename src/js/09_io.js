@@ -1,9 +1,9 @@
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.2';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;
   const modal = () => $('#modal'), box = () => $('#modalBox');
-  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box());
+  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide', 'xwide'); box().innerHTML = html; hydrateIcons(box());
     if (!modal().classList.contains('show')) returnTo = document.activeElement;
     const h = box().querySelector('h3'), app = $('#app'); if (h) { h.id = 'modalTitle'; box().setAttribute('aria-labelledby', 'modalTitle'); }
     modal().classList.add('show'); if (app) app.inert = true; box().tabIndex = -1; box().focus({ preventScroll: true }); }
@@ -134,24 +134,25 @@ const IO = (() => {
   function exportDialog() {
     let any = false; DOC.walk(i => { if (!i.hide && i.kind !== 'group') any = true; });
     if (!any) { U.toast(T('io.empty')); return; }
+    const F = { png: ['PNG', 'io.f.png'], svg: ['SVG', 'io.f.svg'], json: ['JSON', 'io.f.json'] };
     open(`${head(T('io.exportTitle'))}
-      <div class="preview" id="exPrev"></div>
-      <div class="mrow"><label>${esc(T('io.format'))}</label><div class="seg" id="exFmt">${['png', 'svg', 'json'].map(f => `<button data-v="${f}">${f === 'json' ? 'Project JSON' : f.toUpperCase()}</button>`).join('')}</div></div>
-      <div class="mrow" id="rowSize"><label>${esc(T('io.resolution'))}</label><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(s => `<button data-v="${s}">${s}</button>`).join('')}</div><input class="inp" id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}" style="width:96px"> px</div>
-      <div class="mrow" id="rowBg"><label>${esc(T('io.background'))}</label><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div>
-      <div class="mrow"><label>${esc(T('io.filename'))}</label><input class="inp" id="exName" style="flex:1;min-width:140px" aria-label="${esc(T('io.filename'))}"></div>
-      <div class="mrow" style="justify-content:flex-end;margin:16px 0 0">
-        <button class="btn" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button>
-        <button class="btn solid" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button>
-        <button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button>
-      </div><div class="note" id="exNote" style="margin-top:8px"></div>`);
+      <div class="exGrid"><div class="preview" id="exPrev"></div>
+      <div class="exSide">
+        <div class="frow"><span class="flab">${esc(T('io.format'))}</span><div class="seg tall" id="exFmt">${Object.entries(F).map(([k, [n, d]]) => `<button data-v="${k}"><b>${n}</b><small>${esc(T(d))}</small></button>`).join('')}</div></div>
+        <div class="frow" id="rowSize"><span class="flab">${esc(T('io.resolution'))}</span><div class="fline"><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(z => `<button data-v="${z}">${z}</button>`).join('')}</div><label class="field exPx"><input id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}"><em>px</em></label></div></div>
+        <div class="frow" id="rowBg"><span class="flab">${esc(T('io.background'))}</span><div class="fline"><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div></div>
+        <div class="frow"><label class="flab" for="exName">${esc(T('io.filename'))}</label><div class="fext"><input class="inp" id="exName"><span id="exExt"></span></div></div>
+        <div class="note" id="exNote"></div>
+      </div></div>
+      <div class="mFoot"><button class="btn" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button><span class="grow"></span><button class="btn solid" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button><button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button></div>`);
+    box().classList.add('wide');
     const bgVal = () => ex.bg === 'transparent' ? null : ex.bg === 'white' ? '#ffffff' : ex.color;
     const sync = () => {
       U.store.set('em.export', ex);
       box().querySelectorAll('#exFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.fmt));
       box().querySelectorAll('#exSize button').forEach(b => b.classList.toggle('on', +b.dataset.v === ex.size));
       box().querySelectorAll('#exBg button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.bg));
-      $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
+      $('#exExt').textContent = '.' + ex.fmt; $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
       $('#rowSize').style.display = ex.fmt === 'png' ? '' : 'none'; $('#rowBg').style.display = ex.fmt === 'json' ? 'none' : '';
       const svg = R.exportSVG({ bg: bgVal() });
       $('#exPrev').innerHTML = `<img alt="${esc(T('io.preview'))}" src="${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}">`;
@@ -217,7 +218,7 @@ const IO = (() => {
 
   /* ---- autosave + named projects (this browser only) ---- */
   let current = U.store.get('em.currentMeta', { id: null, name: '' });
-  function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); }
+  function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); el.dataset.tip = T(kind === 'err' ? 'save.full' : key === 'save.saved' ? (PLATFORM.persistent ? 'save.savedTip' : 'save.memTip') : key, p); if (key === 'save.saved' && !PLATFORM.persistent) { el.querySelector('.st').textContent = T('save.mem'); el.classList.add('mem'); } }
   // small store first; when it is full the database takes over, and the newer of the two is used at start
   function store(d) {
     if (U.store.set('em.autosave', d)) { if (DB.get('autosave', null)) DB.del('autosave'); return true; }
@@ -295,26 +296,29 @@ const IO = (() => {
     </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">SVG Emoji Maker ${APP_VERSION} · ${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
     box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
   }
+  let setTab = 'look';
   function settings() {
     const o = ED.opts;
     const tg = (k, l, d) => `<label class="toggle"><span>${esc(T(l))}${d ? `<br><span class="note">${esc(T(d))}</span>` : ''}</span><input type="checkbox" data-sopt="${k}" ${o[k] ? 'checked' : ''}></label>`;
-    open(`${head(T('set.title'))}
-      <div class="setLook"><span class="lbl2">${esc(T('set.look'))}</span>${THEME.pickerHTML()}</div>
-      <div class="mrow"><label>${esc(T('set.lang'))}</label><div class="seg" id="sLang">${[['en', 'English'], ['th', 'ไทย']].map(([k, n]) => `<button data-l="${k}" class="${I18N.lang === k ? 'on' : ''}" lang="${k}">${n}</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.gridSize'))}</label><div class="seg" id="sGrid">${[8, 16, 32].map(g => `<button data-g="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.nudge'))}</label><div class="seg" id="sNudge">${[1, 2, 4, 8].map(g => `<button data-n="${g}" class="${o.nudge === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.bg'))}</label><div class="seg" id="sBg">${[['checker', 'set.bg.checker'], ['white', 'set.bg.white'], ['dark', 'set.bg.dark']].map(([k, n]) => `<button data-b="${k}" class="${o.bg === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
-      ${tg('grid', 'set.grid')}${tg('snap', 'set.snap', 'set.snapD')}${tg('guides', 'set.guides', 'set.guidesD')}${tg('snapCenter', 'set.snapCenter', 'set.snapCenterD')}${tg('reduce', 'set.reduce', 'set.reduceD')}
-      <div class="mrow"><label>${esc(T('set.cursor'))}</label><div class="seg" id="sCur">${[['custom', 'set.cursor.custom'], ['system', 'set.cursor.system']].map(([k, n]) => `<button data-cm="${k}" class="${CURSOR.prefs.mode === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.cursorSize'))}</label><div class="seg" id="sCurSz">${[['s', 'S'], ['m', 'M'], ['l', 'L']].map(([k, n]) => `<button data-cz="${k}" class="${CURSOR.prefs.size === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-      <label class="toggle"><span>${esc(T('set.touchCur'))}<br><span class="note">${esc(T('set.touchCurD'))}</span></span><input type="checkbox" data-curtouch ${CURSOR.prefs.touch ? 'checked' : ''}></label>
-      ${document.getElementById('music-data') ? `<label class="toggle"><span>${esc(T('set.music'))}<br><span class="note">${esc(T('set.musicD'))}</span></span><input type="checkbox" data-music ${MUSIC.prefs.on && (MUSIC.playing || MUSIC.blocked) ? 'checked' : ''}></label>
-      ${SL.html({ variant: 'percent', label: T('set.musicVol'), attrs: 'data-musicvol', value: MUSIC.prefs.vol, def: 35, compact: true })}` : ''}
-      <p class="note">${esc(T('set.altNote'))}</p>`);
+    const seg = (id, attr, list, cur) => `<div class="seg" id="${id}">${list.map(([k, n, x]) => `<button data-${attr}="${k}" class="${String(cur) === String(k) ? 'on' : ''}" ${x || ''}>${esc(n)}</button>`).join('')}</div>`;
+    const row = (l, ctl, d) => `<div class="srow"><span>${esc(T(l))}${d ? `<span class="note">${esc(T(d))}</span>` : ''}</span>${ctl}</div>`;
+    const music = !!document.getElementById('music-data');
+    const px = l => l.map(g => [g, g + ' px']);
+    const PANES = {
+      look: ['palette', `${THEME.pickerHTML()}<div class="srows">${row('set.lang', seg('sLang', 'l', [['en', 'English', 'lang="en"'], ['th', 'ไทย', 'lang="th"']], I18N.lang))}${tg('reduce', 'set.reduce', 'set.reduceD')}</div>`],
+      canvas: ['grid', `<div class="srows">${row('set.bg', seg('sBg', 'b', [['checker', T('set.bg.checker')], ['white', T('set.bg.white')], ['dark', T('set.bg.dark')]], o.bg))}${tg('grid', 'set.grid')}${row('set.gridSize', seg('sGrid', 'g', px([8, 16, 32]), o.gridSize))}${tg('snap', 'set.snap', 'set.snapD')}${tg('guides', 'set.guides', 'set.guidesD')}${tg('snapCenter', 'set.snapCenter', 'set.snapCenterD')}${row('set.nudge', seg('sNudge', 'n', px([1, 2, 4, 8]), o.nudge))}</div>`],
+      cursor: ['cursor', `<div class="srows">${row('set.cursor', seg('sCur', 'cm', [['custom', T('set.cursor.custom')], ['system', T('set.cursor.system')]], CURSOR.prefs.mode))}${row('set.cursorSize', seg('sCurSz', 'cz', [['s', 'S'], ['m', 'M'], ['l', 'L']], CURSOR.prefs.size))}<label class="toggle"><span>${esc(T('set.touchCur'))}<br><span class="note">${esc(T('set.touchCurD'))}</span></span><input type="checkbox" data-curtouch ${CURSOR.prefs.touch ? 'checked' : ''}></label></div>`]
+    };
+    if (music) PANES.sound = ['music', `<div class="srows"><label class="toggle"><span>${esc(T('set.music'))}<br><span class="note">${esc(T('set.musicD'))}</span></span><input type="checkbox" data-music ${MUSIC.prefs.on && (MUSIC.playing || MUSIC.blocked) ? 'checked' : ''}></label><div>${SL.html({ variant: 'percent', label: T('set.musicVol'), attrs: 'data-musicvol', value: MUSIC.prefs.vol, def: 35, compact: true })}</div></div>`];
+    if (!PANES[setTab]) setTab = 'look';
+    open(`${head(T('set.title'))}<div class="setGrid"><div class="setNav" role="tablist" id="setNav">${Object.entries(PANES).map(([k, [i]]) => `<button role="tab" aria-selected="${k === setTab}" class="${k === setTab ? 'on' : ''}" data-pane="${k}">${icon(i)}<span>${esc(T('set.p.' + k))}</span></button>`).join('')}</div><div class="setPanes">${Object.entries(PANES).map(([k, [, h]]) => `<div role="tabpanel" data-paneof="${k}" ${k === setTab ? '' : 'hidden'}>${h}</div>`).join('')}</div></div>`);
+    box().classList.add('wide');
     SL.refresh(box());
     const b = box();
     b.onclick = e => {
       if (e.target.closest('[data-close]')) return closeModal();
+      const pn = e.target.closest('[data-pane]');
+      if (pn) { setTab = pn.dataset.pane; b.querySelectorAll('[data-pane]').forEach(x => { x.classList.toggle('on', x === pn); x.setAttribute('aria-selected', x === pn); }); b.querySelectorAll('[data-paneof]').forEach(x => { x.hidden = x.dataset.paneof !== setTab; }); return; }
       const l = e.target.closest('[data-l]'); if (l) { I18N.setLang(l.dataset.l); settings(); return; }
       const cm = e.target.closest('[data-cm]'), cz = e.target.closest('[data-cz]');
       if (cm || cz) { if (cm) CURSOR.setPref('mode', cm.dataset.cm); else CURSOR.setPref('size', cz.dataset.cz); e.target.closest('.seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === (cm || cz))); return; }

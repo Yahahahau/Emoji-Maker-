@@ -41,6 +41,7 @@ Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only on
 | `src/themes.css` | One token block per theme (colours, corners, card style, display font). Add a theme: copy a block, add its id and bounce to `THEME.list` in `src/js/057_theme.js`, add `th.<id>` to both dictionaries |
 | `src/ui.css` | Layout, starter tray, theme picker, phone navigation, motion styles |
 | `src/js/056_motion.js` | The spring used everywhere: JS springs, the CSS easing `--ease`, sliding highlights, list and part animations |
+| `src/js/053_keys.js` | Shortcuts: reading keys (any keyboard layout), writing them per device, the shortcut list |
 | `src/js/054_lod.js` | While zooming, a bitmap of the artboard replaces the SVG; the SVG returns when the gesture ends |
 | `src/js/069_sheet.js` | Draggable phone sheets (closed / half / full) |
 | `src/js/075_starter.js` | Templates, random face, empty-artboard tray |

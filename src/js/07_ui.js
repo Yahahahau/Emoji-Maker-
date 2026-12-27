@@ -15,12 +15,12 @@ const UI = (() => {
       if (m === 'sep') return '<hr>';
       if (m.head) return `<div class="ph">${esc(m.head)}</div>`;
       if (m.grid) return `<div class="pgrid">${m.grid.map((g, j) => `<button class="mi" data-mi="${i}.${j}" aria-label="${esc(g.label)}" data-tip="${esc(g.label)}">${icon(g.icon)}</button>`).join('')}</div>`;
-      return `<button class="mi ${m.on ? 'on' : ''} ${m.danger ? 'danger' : ''}" data-mi="${i}" role="menuitem" ${m.disabled ? 'disabled aria-disabled="true"' : ''}>${m.icon ? icon(m.icon) : '<span style="width:18px"></span>'}<span>${esc(m.label)}</span>${m.k ? `<span class="k">${esc(m.k)}</span>` : ''}</button>`;
+      return `<button class="mi ${m.on ? 'on' : ''} ${m.danger ? 'danger' : ''}" data-mi="${i}" role="menuitem" ${m.disabled ? 'disabled aria-disabled="true"' : ''}>${m.icon ? icon(m.icon) : '<span style="width:18px"></span>'}<span>${esc(m.label)}</span>${m.k ? `<span class="k">${esc(KEYS.text(m.k))}</span>` : ''}</button>`;
     }).join('');
   }
   function menu(anchor, items) {
     items = items.filter(Boolean);
-    const el = pop();
+    const el = pop(); hideTip();
     el.innerHTML = renderMenu(items);
     el.onclick = e => {
       const b = e.target.closest('[data-mi]'); if (!b) return;
@@ -45,15 +45,15 @@ const UI = (() => {
     const list = $$('.mi:not([disabled])', pop()); const i = list.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); (list[i + 1] || list[0]).focus(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); (list[i - 1] || list[list.length - 1]).focus(); }
-    if (e.key === 'Escape') closeFloating();
+    if (e.key === 'Escape') { e.stopPropagation(); closeFloating(); }
   });
 
   /* ================= Tooltips (hover on mouse, long-press on touch) ================= */
   const tip = () => $('#tip');
   let tipT = 0, suppressClick = false;
   function showTip(el) {
-    const t = el.dataset.tip || el.getAttribute('aria-label'); if (!t) return;
-    tip().innerHTML = esc(t) + (el.dataset.k ? `<kbd>${esc(el.dataset.k)}</kbd>` : '');
+    const t = el.dataset.tip || el.getAttribute('aria-label'); if (!t || (popOpen && !el.closest('#pop'))) return;
+    tip().innerHTML = esc(t) + (el.dataset.k ? `<kbd>${esc(KEYS.text(el.dataset.k))}</kbd>` : '');
     const r = el.getBoundingClientRect(), tw = tip().offsetWidth, th = tip().offsetHeight;
     let y = r.bottom + 8; if (y + th > innerHeight - 8) y = r.top - th - 8;
     tip().style.left = U.clamp(r.left + r.width / 2 - tw / 2, 8, innerWidth - tw - 8) + 'px'; tip().style.top = y + 'px';
@@ -138,8 +138,7 @@ const UI = (() => {
   function renderLibChrome() {
     $('#libTabs').innerHTML = [['cats', 'library', 'lib.tab.cats', 'lib.tab.catsFull'], ['fav', 'star', 'lib.tab.fav', 'lib.tab.favFull'], ['recent', 'clock', 'lib.tab.recent', 'lib.tab.recentFull'], ['coll', 'collection', 'lib.tab.coll', 'lib.tab.collFull']]
       .map(([k, i, n, full]) => `<button role="tab" aria-selected="${lib.tab === k && !lib.q}" class="${lib.tab === k && !lib.q ? 'on' : ''}" data-ltab="${k}" aria-label="${esc(T(full))}" data-tip="${esc(T(full))}">${icon(i)}<span>${esc(T(n))}</span></button>`).join('');
-    $('#catNav').innerHTML = lib.tab === 'cats' && !lib.q ? `<div class="chips" role="tablist">${[...AS.cats, { id: 'mine', th: T('cat.mine'), en: T('cat.mine') }].map(c => `<button class="chip ${c.id === lib.cat ? 'on' : ''}" data-cat="${c.id}">${esc(AS.catName(c))}</button>`).join('')}</div>
-      <div class="srcRow"><span>${esc(T('lib.source'))}</span>${[['all', T('lib.src.all')], ['twemoji', 'Twemoji'], ['noto', 'Noto']].map(([k, n]) => `<button class="chip ${lib.src === k ? 'on' : ''}" data-src="${k}">${esc(n)}</button>`).join('')}</div>` : '';
+    $('#catNav').innerHTML = lib.tab === 'cats' && !lib.q ? `<div class="chips" role="tablist">${[...AS.cats, { id: 'mine', th: T('cat.mine'), en: T('cat.mine') }].map(c => `<button class="chip ${c.id === lib.cat ? 'on' : ''}" data-cat="${c.id}">${esc(AS.catName(c))}</button>`).join('')}</div>` : '';
   }
   function tile(m) {
     const fav = AS.isFav(m.id), label = AS.label(m);
@@ -150,7 +149,8 @@ const UI = (() => {
   function renderLib() {
     renderLibChrome();
     const body = $('#libBody'); let html = '';
-    const info = (t, n) => `<div class="libInfo"><b>${t}</b><span>${esc(T('lib.count', { n }))}</span></div>`;
+    const SRC = { all: T('lib.src.all'), twemoji: 'Twemoji', noto: 'Noto' };
+    const info = (t, n) => `<div class="libInfo"><b>${t}</b><span>${esc(T('lib.count', { n }))}</span>${lib.tab === 'cats' || lib.q ? `<button class="srcBtn ${lib.src === 'all' ? '' : 'on'}" data-srcmenu data-menu aria-haspopup="menu" aria-label="${esc(T('lib.source') + ': ' + SRC[lib.src])}">${icon('filter')}${esc(SRC[lib.src])}</button>` : ''}</div>`;
     const empty = t => `<div class="empty">${t}</div>`;
     if (lib.q) {
       let list = AS.query({ q: lib.q, src: lib.src }); const n = list.length; list = list.slice(0, 300);
@@ -171,7 +171,7 @@ const UI = (() => {
       }
     } else if (lib.cat === 'components') {
       const list = AS.query({ cat: 'components', src: lib.src });
-      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), list.length) + `<div class="note" style="margin:0 2px 4px">${esc(T('lib.partsNote'))}</div>`;
+      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), list.length);
       for (const k of KIND) { const g = list.filter(m => m.kind === k); if (g.length) html += `<div class="secTitle">${esc(T('lib.kind.' + k))} · ${g.length}</div>` + grid(g); }
     } else {
       const list = AS.query({ cat: lib.cat, src: lib.src }), c = AS.cats.find(x => x.id === lib.cat);
@@ -220,6 +220,7 @@ const UI = (() => {
     body.addEventListener('click', e => {
       const f = e.target.closest('[data-fav]');
       if (f) { e.stopPropagation(); const on = AS.toggleFav(f.dataset.fav); f.classList.toggle('on', on); f.setAttribute('aria-label', T(on ? 'lib.unfav' : 'lib.fav')); U.toast(T(on ? 'lib.favAdded' : 'lib.favRemoved')); if (lib.tab === 'fav') renderLib(); return; }
+      const sm = e.target.closest('[data-srcmenu]'); if (sm) { menu(sm.getBoundingClientRect(), [['all', T('lib.src.all')], ['twemoji', 'Twemoji'], ['noto', 'Noto']].map(([k, n]) => ({ icon: lib.src === k ? 'check' : '', label: n, on: lib.src === k, run: () => { lib.src = k; renderLib(); } }))); return; }
       const co = e.target.closest('[data-coll]'); if (co) { lib.coll = co.dataset.coll; renderLib(); return; }
       if (e.target.closest('[data-collback]')) { lib.coll = null; renderLib(); return; }
       if (e.target.closest('[data-collnew]')) { IO.openModal(`<h3>${esc(T('lib.newColl'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3><div class="mrow"><input class="inp" id="cn" placeholder="${esc(T('lib.newCollName'))}" style="flex:1" maxlength="40"><button class="btn primary" id="cnOk">${esc(T('common.create'))}</button></div>`, box => { box.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }; $('#cnOk').onclick = () => { AS.createColl($('#cn').value.trim() || T('lib.myColl')); IO.closeModal(); renderLib(); }; }); return; }
@@ -384,7 +385,7 @@ const UI = (() => {
     $$('#inspTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === inspTab));
     if (inspTab === 'layers') { renderLayers(); inspKey = 'layers'; return; }
     const s = DOC.selected();
-    const key = s.map(i => i.id + i.kind + i.lock + i.hide + (i.geo ? 'g' : '') + (i.clip ? 'c' : '') + ((DOC.parentOf(i.id) || {}).id || '')).join(',') + '|' + ED.mode + '|' + ED.pivotEdit + '|' + I18N.lang;
+    const key = s.map(i => i.id + i.kind + i.lock + i.hide + (i.geo ? 'g' : '') + (i.clip ? 'c' : '') + ((DOC.parentOf(i.id) || {}).id || '')).join(',') + '|' + ED.mode + '|' + ED.pivotEdit + '|' + I18N.lang + (s.length ? '' : '|' + DOC.items.length);
     if (!force && key === inspKey) { refreshValues(); return; }
     if (!force && body.contains(document.activeElement) && document.activeElement.matches('input')) { refreshValues(); return; }
     inspKey = key;
@@ -401,16 +402,12 @@ const UI = (() => {
         <div>${tg('grid', 'set.grid')}${tg('snap', 'set.snap')}${tg('guides', 'set.guides')}${tg('snapCenter', 'set.snapCenter')}</div>
         <span class="lbl2">${esc(T('set.gridSize'))}</span><div class="seg" id="gridSeg">${[8, 16, 32].map(g => `<button data-grid="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div>
         <div class="bRow">${btnL('selall', 'cursor', T('act.selectAll'), DOC.items.length ? '' : 'disabled')}${btnL('multi', 'group', T(ED.multi ? 'act.multiOff' : 'act.multiOn'), ED.multi ? 'on' : '')}</div>`)
-      + sec('tips', T('sec.tips'), 'info', `<ul class="tips">${['tip.1', 'tip.2', 'tip.3', 'tip.4', 'tip.5', 'tip.6', 'tip.7'].map(k => `<li>${esc(T(k))}</li>`).join('')}</ul>`)
-      + (isMobile() ? '' : sec('keys', T('sec.keys'), 'keyboard', shortcutsHTML()));
-  }
-  function shortcutsHTML() {
-    return `<div class="kbd">${[['V / P / S / H', 'key.tools'], ['T / K / W / E / A', 'key.modes'], ['O', 'key.pivot'], ['Enter / Esc', 'key.enterEsc'], ['Double-click', 'key.dbl'], ['Ctrl/⌘ + click', 'key.deep'], ['Ctrl Z / Ctrl Shift Z', 'key.undo'], ['Ctrl D', 'key.dup'], ['Ctrl C / V / X', 'key.clip'], ['Ctrl G / Ctrl Shift G', 'key.group'], ['Ctrl E', 'key.merge'], ['Del', 'key.del'], ['[ ]', 'key.order'], ['Arrows', 'key.nudge'], ['Shift H / Shift V', 'key.flip'], ['Space + drag', 'key.pan'], ['Alt + drag', 'key.alt'], ['0 / + / −', 'key.zoom'], ['Ctrl S', 'key.save']].map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(T(d))}</span>`).join('')}</div>`;
+      + `<div class="helpCard"><button class="btn" data-help="keys">${icon('keyboard')}<span class="lbl">${esc(T('keys.short'))}</span></button><button class="btn" data-help="tips">${icon('info')}<span class="lbl">${esc(T('sec.tips'))}</span></button></div>`;
   }
   function modeSeg(it) {
     const m = ED.mode, isG = it.kind === 'group';
     const modes = [['free', 'transform', 'mode.free'], ['skew', 'skew', 'mode.skew'], ['warp', 'warp', 'mode.warp'], ['persp', 'perspective', 'mode.persp'], ['nodes', 'pen', 'mode.nodes']].filter(([k]) => !isG || k === 'free' || k === 'skew');
-    return `<div class="seg" id="modeSeg">${modes.map(([k, i, n]) => `<button data-mode="${k}" class="${m === k ? 'on' : ''}" aria-label="${esc(T(n))}">${icon(i)}<span>${esc(T(n))}</span></button>`).join('')}</div>`;
+    return `<div class="seg" id="modeSeg">${modes.map(([k, i, n]) => `<button data-mode="${k}" class="${m === k ? 'on' : ''}" aria-label="${esc(T(n))}">${icon(i)}<span>${esc(T(k === 'persp' ? 'mode.perspS' : n))}</span></button>`).join('')}</div>`;
   }
   function crumbs(it) {
     const anc = DOC.ancestors(it.id);
@@ -624,6 +621,7 @@ const UI = (() => {
     });
   }
   function initInspector() {
+    $('#inspBody').addEventListener('click', e => { const h = e.target.closest('[data-help]'); if (h) KEYS.open(h.dataset.help); });
     const body = $('#inspBody');
     $('#inspTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; inspTab = b.dataset.tab; renderInspector(true); syncNav(); };
     body.addEventListener('click', e => {
@@ -915,15 +913,6 @@ const UI = (() => {
   function positionCtx() {
     const ctx = $('#ctx'); if (!ctx.classList.contains('show') || isMobile()) return;
     ctx.classList.toggle('busy', ED.busy);
-    const s = DOC.selected().filter(i => !DOC.isHidden(i)); if (!s.length) return;
-    const W = $('#canvasWrap').clientWidth, H = $('#canvasWrap').clientHeight;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    s.forEach(it => DOC.worldPoints(it).forEach(([x, y]) => { const [sx, sy] = ED.toScr(x, y); x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy); }));
-    const w = ctx.offsetWidth, h = ctx.offsetHeight, M = 10, knob = 46, leftMin = M;
-    let x = (x0 + x1) / 2 - w / 2, y = y0 - knob - h - 6;
-    if (y < M) { y = y1 + 24; if (y + h > H - 76) y = M; }
-    x = U.clamp(x, Math.min(leftMin, W - w - M), Math.max(M, W - w - M));
-    ctx.style.left = Math.round(x) + 'px'; ctx.style.top = Math.round(y) + 'px';
   }
   function renderModeBar() {
     const bar = $('#modeBar'), m = ED.mode, it = DOC.selected()[0];
@@ -1060,13 +1049,11 @@ const UI = (() => {
     $('#bSettings').onclick = () => IO.settings();
     $('#bMore').onclick = e => {
       const r = e.currentTarget.getBoundingClientRect();
+      const m = isMobile();
       menu(r, [{ icon: 'file', label: T('menu.new'), run: () => STARTER.newDialog() }, { icon: 'folder', label: T('menu.projects'), k: 'Ctrl S', run: () => IO.projects() }, { icon: 'history', label: T('safe.history'), run: () => SAFE.open() }, { icon: 'upload', label: T('menu.upload'), run: () => $('#fUpload').click() }, 'sep',
-      { icon: 'command', label: T('cmd.title'), k: 'Ctrl K', run: () => CMD.open() }, { icon: 'palette', label: T('th.title'), run: () => THEME.open() }, 'sep',
-      { icon: 'zoomIn', label: T('menu.zoomIn'), k: '+', run: () => ED.zoomTo(ED.vp.z * 1.25) }, { icon: 'zoomOut', label: T('menu.zoomOut'), k: '−', run: () => ED.zoomTo(ED.vp.z / 1.25) }, { icon: 'fit', label: T('act.fit'), k: '0', run: () => ED.fit(0, true) }, 'sep',
-      { icon: 'keyboard', label: T('menu.shortcuts'), run: () => IO.openModal(`<h3>${esc(T('menu.shortcuts'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>${shortcutsHTML()}`, b => b.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }) },
-      { icon: 'duplicates', label: T('menu.dedup'), run: () => DDUI.open() },
-      { icon: 'settings', label: T('menu.settings'), run: () => IO.settings() },
-      { icon: 'info', label: T('menu.credits'), run: () => IO.credits() }]);
+      m ? { icon: 'fit', label: T('act.fit'), run: () => ED.fit(0, true) } : null, { icon: 'command', label: T('cmd.title'), k: 'Ctrl K', run: () => CMD.open() }, { icon: 'duplicates', label: T('menu.dedup'), run: () => DDUI.open() }, 'sep',
+      { icon: 'palette', label: T('th.title'), run: () => THEME.open() }, { icon: 'settings', label: T('menu.settings'), run: () => IO.settings() }, 'sep',
+      { icon: 'keyboard', label: T('help.title'), run: () => KEYS.open(m ? 'tips' : 'keys') }, { icon: 'info', label: T('menu.credits'), run: () => IO.credits() }]);
     };
     const pn = $('#projName');
     pn.value = IO.projectName();

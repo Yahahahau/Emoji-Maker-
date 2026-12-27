@@ -990,7 +990,7 @@ const ED = (() => {
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
     if (document.getElementById('modal').classList.contains('show')) { if (e.key === 'Escape') IO.closeModal(); return; }
     if (UI.floatingOpen()) { if (e.key === 'Escape') UI.closeFloating(); return; }
-    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey, k = KEYS.of(e);
     if (e.key === ' ') { spaceDown = true; e.preventDefault(); if (!st) setStageCursor('grab'); return; }
     if (mod && k === 'z') { e.preventDefault(); cancelMode(); e.shiftKey ? DOC.redo() : DOC.undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); DOC.redo(); return; }
@@ -1030,8 +1030,8 @@ const ED = (() => {
       const [ox, oy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
       s.forEach(it => DOC.moveWorld(it, ox, oy)); DOC.emit('items'); nudgeCommit(s); return;
     }
-    if (e.key === ']') DOC.reorder(e.shiftKey ? 'top' : 1);
-    else if (e.key === '[') DOC.reorder(e.shiftKey ? 'bottom' : -1);
+    if (k === ']') DOC.reorder(e.shiftKey ? 'top' : 1);
+    else if (k === '[') DOC.reorder(e.shiftKey ? 'bottom' : -1);
     else if (k === 'h' && e.shiftKey) DOC.flip('h');
     else if (k === 'v' && e.shiftKey) DOC.flip('v');
     else if (k === 'v') setTool('select');

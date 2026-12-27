@@ -18,13 +18,13 @@ const CMD = (() => {
       ['rotate', T('act.rot90'), '', () => AL.rotateBy(90), sel], ['target', T('al.center'), '', () => AL.place('mc', 0), sel],
       ['front', T('ar.top'), 'Shift ]', () => DOC.reorder('top'), sel], ['back', T('ar.bottom'), 'Shift [', () => DOC.reorder('bottom'), sel],
       ['group', T('act.group'), 'Ctrl G', () => DOC.group(), sel], ['trash', T('act.delete'), 'Del', () => DOC.remove(), sel],
-      ['settings', T('menu.settings'), '', () => IO.settings(), true], ['info', T('menu.credits'), '', () => IO.credits(), true]
+      ['keyboard', T('help.title'), '', () => KEYS.open(), true], ['settings', T('menu.settings'), '', () => IO.settings(), true], ['info', T('menu.credits'), '', () => IO.credits(), true]
     ].map(([i, l, k, run, on]) => ({ i, l, k, run, on }));
   };
   function open() {
     let cmds = all(), q = '', at = 0;
     const view = () => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return cmds.filter(c => w.every(s => c.l.toLowerCase().includes(s))).sort((a, b) => b.on - a.on); };
-    const draw = () => { const l = view(); at = U.clamp(at, 0, Math.max(0, l.length - 1)); $('#cmdList').innerHTML = l.map((c, n) => `<button class="mi ${n === at ? 'cur' : ''}" data-c="${cmds.indexOf(c)}" ${c.on ? '' : 'disabled'}>${icon(c.i)}<span>${esc(c.l)}</span>${c.k ? `<span class="k">${esc(c.k)}</span>` : ''}</button>`).join('') || `<div class="empty">${esc(T('cmd.none'))}</div>`; };
+    const draw = () => { const l = view(); at = U.clamp(at, 0, Math.max(0, l.length - 1)); $('#cmdList').innerHTML = l.map((c, n) => `<button class="mi ${n === at ? 'cur' : ''}" data-c="${cmds.indexOf(c)}" ${c.on ? '' : 'disabled'}>${icon(c.i)}<span>${esc(c.l)}</span>${c.k ? `<span class="k">${esc(KEYS.text(c.k))}</span>` : ''}</button>`).join('') || `<div class="empty">${esc(T('cmd.none'))}</div>`; };
     const run = c => { if (!c || !c.on) return; IO.closeModal(); setTimeout(c.run, 30); };
     IO.openModal(`<h3>${esc(T('cmd.title'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3><label class="search" style="margin:0 0 10px">${icon('search')}<input id="cmdQ" type="search" autocomplete="off" placeholder="${esc(T('cmd.ph'))}" aria-label="${esc(T('cmd.ph'))}"></label><div id="cmdList" class="cmdList"></div>`, b => {
       const inp = $('#cmdQ'); draw();
@@ -34,7 +34,7 @@ const CMD = (() => {
       b.onclick = e => { if (e.target.closest('[data-close]')) return IO.closeModal(); const c = e.target.closest('[data-c]'); if (c) run(cmds[+c.dataset.c]); };
     });
   }
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdQ') ? IO.closeModal() : open(); return; }
-    if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !/^(input|textarea|select)$/i.test(e.target.tagName || '') && !$('#modal').classList.contains('show')) STARTER.roll(); });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && KEYS.of(e) === 'k') { e.preventDefault(); $('#cmdQ') ? IO.closeModal() : open(); return; }
+    if (KEYS.of(e) === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !/^(input|textarea|select)$/i.test(e.target.tagName || '') && !$('#modal').classList.contains('show')) STARTER.roll(); });
   return { open, all };
 })();

@@ -32,6 +32,7 @@ with sync_playwright() as p:
   ok('settings has music toggle + slider', pg.evaluate("!!document.querySelector('[data-music]') && !!document.querySelector('[data-musicvol]')"))
   ok('toggle reflects playing', pg.evaluate("document.querySelector('[data-music]').checked"))
   # drag volume slider
+  pg.click('[data-pane=sound]'); pg.wait_for_timeout(200)
   pg.evaluate("document.querySelector('[data-musicvol]').closest('.sld').scrollIntoView({block:'center'})"); pg.wait_for_timeout(200)
   r=pg.evaluate("(()=>{const t=document.querySelector('[data-musicvol]').closest('.sld').querySelector('.sldTrack').getBoundingClientRect();return [t.x,t.y+t.height/2,t.width]})()")
   pg.mouse.move(r[0]+r[2]*.1,r[1]); pg.mouse.down(); pg.mouse.move(r[0]+r[2]*.8,r[1],steps=6); pg.mouse.up(); pg.wait_for_timeout(300)

@@ -915,6 +915,104 @@ input,textarea{font-family:var(--font)}
 .spLink b{font-size:var(--fs3)}.spLink .note{margin:4px 0 var(--s3)}
 a.btn{text-decoration:none}
 .modal:focus{outline:0}
+
+/* ===== 2.2 layout: one grid, even controls, quiet shortcuts ===== */
+/* shortcuts in menus and tooltips: plain, aligned right, only with a keyboard */
+.pop .mi .k,.cmdList .k{margin-left:auto;padding-left:var(--s5);font-size:var(--fs1);color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html:not(.kb) .pop .mi .k,html:not(.kb) .cmdList .k,html:not(.kb) #tip kbd{display:none}
+.pop{min-width:220px;padding:var(--s2)}
+.pop .mi{gap:10px;padding:0 10px}
+.pop hr{margin:6px 10px}
+#tip{padding:6px 10px;font-weight:500}
+#tip kbd{margin-left:var(--s2)}
+/* key caps, only in the shortcut list */
+.keys{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--ink3);font-size:var(--fs1)}
+.keys kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:var(--surface);color:var(--ink);font:600 12px/1 var(--font);box-shadow:0 0 0 1px var(--line2),0 2px 0 var(--line2)}
+.keysGrid{columns:2;column-gap:var(--s4)}
+.keysGrid section{break-inside:avoid;margin-bottom:var(--s4);padding:var(--s3) var(--s4) var(--s2);border-radius:var(--r2);background:var(--surface2)}
+.keysGrid h4{margin:0 0 var(--s1);font-size:var(--fs2);font-weight:700;color:var(--ink)}
+.keysGrid ul,.tipList{list-style:none;margin:0;padding:0}
+.keysGrid li{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:36px;font-size:var(--fs2);color:var(--ink2);border-radius:var(--r1)}
+.keysGrid li+li{border-top:1px solid var(--line)}
+.keysGrid li.hit{animation:keyHit 900ms var(--out)}
+.keysGrid li.hit kbd{animation:keyDown 260ms var(--out)}
+@keyframes keyHit{0%,45%{background:var(--accentSoft);color:var(--accentInk);box-shadow:0 0 0 6px var(--accentSoft)}}
+@keyframes keyDown{40%{transform:translateY(2px);box-shadow:0 0 0 1px var(--line2)}}
+.keysNote{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3)}.keysNote .icon{width:18px;height:18px}
+.helpTabs{max-width:340px;margin-bottom:var(--s4)}
+.tipList li{display:flex;gap:var(--s3);padding:var(--s3) 0;font-size:var(--fs3);line-height:1.55;color:var(--ink2)}
+.tipList li+li{border-top:1px solid var(--line)}
+.tipList .icon{color:var(--accent);margin-top:1px}
+.helpCard{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s4)}
+.helpCard .btn{background:var(--surface2);height:44px;padding:0 var(--s2)}
+/* segmented controls: equal cells that always fit their text */
+.modal .seg,.setPanes .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr)}
+.modal .seg button{height:36px;padding:0 14px;font-variant-numeric:tabular-nums}
+.modal .seg.tall button{height:54px;flex-direction:column;gap:1px}
+.seg.tall b{font-size:var(--fs3);font-weight:600}.seg.tall small{font-size:var(--fs1);font-weight:400;color:var(--ink3)}
+.modal .btn,.modal .inp{height:40px}.modal h3 .btn,.modal .btn.tiny{height:36px}
+.modal{padding:var(--s5) var(--s6) var(--s6)}
+/* export */
+.exGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--s6);align-items:start}
+.exGrid .preview{margin:0;aspect-ratio:1}
+.exGrid .preview img{max-height:100%}
+.exSide{display:flex;flex-direction:column;gap:var(--s4)}
+.frow{display:flex;flex-direction:column;gap:6px}
+.flab{font-size:var(--fs2);font-weight:600;color:var(--ink2)}
+.fline{display:flex;gap:var(--s2);align-items:center}.fline .seg{flex:1}
+.exPx{width:92px;height:42px;flex:none}
+.fext{position:relative}.fext .inp{width:100%;padding-right:60px}.fext span{position:absolute;right:14px;top:0;height:40px;display:grid;place-items:center;color:var(--ink3);font-size:var(--fs2)}
+.fline .cbtn{width:42px;height:42px;border-radius:var(--r2)}
+.mFoot{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line)}.mFoot .grow{flex:1}
+.mFoot .btn{padding:0 var(--s4)}
+/* settings */
+.setGrid{display:grid;grid-template-columns:168px minmax(0,1fr);gap:var(--s6);min-height:430px}
+.setNav{display:flex;flex-direction:column;gap:2px}
+.setNav button{display:flex;align-items:center;gap:10px;height:42px;padding:0 var(--s3);border:0;border-radius:var(--r2);background:none;color:var(--ink2);font-size:var(--fs3);font-weight:500;text-align:left;transition:background var(--t1),color var(--t1)}
+.setNav button:hover{background:var(--surface2)}
+.setNav button.on{background:var(--accentSoft);color:var(--accentInk);font-weight:600}
+.setPanes .thGrid{margin-bottom:var(--s4);grid-template-columns:repeat(4,minmax(0,1fr))}
+.srows>*{min-height:56px;padding:10px 0;margin:0;border-top:1px solid var(--line)}
+.srows>:first-child{border-top:0}
+.thGrid+.srows>:first-child{border-top:1px solid var(--line)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:var(--s4)}
+.srow,.srows .toggle{font-size:var(--fs3);color:var(--ink)}
+.srow>span:first-child .note{display:block}
+.srow .seg{flex:none}
+/* inspector */
+#modeSeg{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:1fr}
+#modeSeg button{height:52px;flex-direction:column;gap:3px;padding:0 2px;font-size:var(--fs1)}
+#modeSeg button .icon{width:18px;height:18px}
+/* library: filter beside the count instead of its own row */
+.libInfo{align-items:center;margin:0 2px var(--s2);min-height:30px}
+.libInfo b{flex:0 1 auto}.libInfo span{margin-right:auto}
+.srcBtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:0;border-radius:var(--r1);background:var(--surface2);color:var(--ink2);font-size:var(--fs1);font-weight:600;flex:none}
+.srcBtn .icon{width:14px;height:14px}
+.srcBtn.on{background:var(--accentSoft);color:var(--accentInk)}
+.srcBtn:hover{background:var(--surface3)}
+/* the toolbar for the selected part has one fixed home above the artboard */
+#ctx{left:50%;top:8px;transform:translate(-50%,-12px) scale(.94)}
+#ctx.show{transform:translate(-50%,0)}
+.pill.mem .dot{background:var(--sun)}
+.pill .st{overflow:hidden;text-overflow:ellipsis}
+@media (min-width:721px){.modal.wide{width:min(820px,100%)}}
+@media (max-width:720px){
+  .modal{padding:var(--s4)}
+  .keysGrid{columns:1}
+  .exGrid{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+  .exGrid .preview{aspect-ratio:auto;height:min(200px,26dvh)}.exGrid .preview img{max-height:min(176px,23dvh)}
+  .modal .seg button{padding:0 8px}
+  .mFoot{flex-wrap:wrap}.mFoot .grow{display:none}.mFoot .btn{flex:1 1 40%}.mFoot .primary{order:-1;flex:1 1 100%;height:48px}
+  .setGrid{grid-template-columns:minmax(0,1fr);gap:var(--s3);min-height:0}
+  .setNav{flex-direction:row;gap:4px}.setNav button{flex:1;flex-direction:column;gap:3px;height:56px;padding:0;justify-content:center;font-size:var(--fs1)}
+  .setPanes .thGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .srow{flex-wrap:wrap;gap:var(--s2)}.srow .seg{flex:1 1 auto}
+  .helpTabs{max-width:none}
+}
+@media (max-width:360px){.exPx{width:76px}}
+
+.secPad .bRow:not(.even) .btn:has(.lbl){flex:1 1 auto}
+@media (min-width:1000px){.modal.xwide{width:min(1080px,100%)}.modal.xwide .keysGrid{columns:3}}
 </style>
 </head>
 <body>
@@ -1687,6 +1785,11 @@ I18N.add('th', {
 
 /* strings added in 2.0 */
 I18N.add('en', {
+  'save.saved': 'Saved', 'save.savedTip': 'Saved in this browser at {t}', 'save.mem': 'Not saved after closing', 'save.memTip': 'This app cannot save here. Copy Project JSON from Export to keep your work.',
+  'help.title': 'Shortcuts & help', 'keys.touch': 'These work when a keyboard is connected.', 'key.w.drag': 'drag', 'key.w.click': 'click', 'key.w.dbl': 'Double-click',
+  'keys.g.tools': 'Tools', 'keys.g.edit': 'Edit', 'keys.g.arrange': 'Arrange', 'keys.g.move': 'Move & select', 'keys.g.modes': 'Transform', 'keys.g.view': 'View & app',
+  'keys.short': 'Shortcuts', 'mode.perspS': 'Persp.', 'keys.cut': 'Cut', 'keys.nudge': 'Move a little', 'keys.nudge10': 'Move 10 px', 'keys.noSnap': 'Move without snapping', 'keys.deep': 'Select inside a group', 'keys.enter': 'Open group, edit points', 'keys.pivot': 'Move pivot', 'keys.back': 'Cancel, step out', 'keys.pan': 'Pan canvas',
+  'io.f.png': 'Picture', 'io.f.svg': 'Vector', 'io.f.json': 'Edit later', 'set.p.look': 'Appearance', 'set.p.canvas': 'Canvas', 'set.p.cursor': 'Cursor', 'set.p.sound': 'Sound',
   'sp.full': 'Full-screen picture', 'sp.backApp': 'Back', 'sp.hold': 'Press and hold the picture to save it', 'sp.hintTouch': 'Press and hold the picture, then choose Save to Photos or Download image.',
   'sp.linkT': 'Holding does nothing? Use a link', 'sp.linkD': 'Uploads the picture to Sekai. Anyone who has the link can open it.', 'sp.linkGo': 'Create picture link', 'sp.linkBusy': 'Uploading…', 'sp.linkOk': 'Link ready. Open it in your browser, then hold the picture or use the menu to download.', 'sp.linkOpen': 'Open picture', 'sp.linkCopy': 'Copy link', 'sp.linkCopied': 'Link copied', 'sp.linkFail': 'Sekai did not return a link. Check your connection and try again, or use Full-screen picture.', 'sp.linkRetry': 'Try again',
   'sp.pageT': 'Other way: replace the app with the picture', 'sp.pageD': 'Closes the editor and shows only the picture file. Your emoji will be gone unless you copied its Project JSON first.', 'sp.pageGo': 'Close editor and show picture',
@@ -1699,6 +1802,11 @@ I18N.add('en', {
   'io.pasteJson': 'Paste project code', 'io.pasteNote': 'Paste the project code you copied from Export → Project JSON.', 'io.pasteOpen': 'Open project', 'set.look': 'Theme'
 });
 I18N.add('th', {
+  'save.saved': 'บันทึกแล้ว', 'save.savedTip': 'บันทึกในเบราว์เซอร์นี้เมื่อ {t}', 'save.mem': 'ปิดแล้วงานจะหาย', 'save.memTip': 'ที่นี่แอปบันทึกงานเองไม่ได้ คัดลอก Project JSON จากหน้าส่งออกเพื่อเก็บงาน',
+  'help.title': 'คีย์ลัดและวิธีใช้', 'keys.touch': 'ใช้ได้เมื่อเชื่อมต่อคีย์บอร์ด', 'key.w.drag': 'ลาก', 'key.w.click': 'คลิก', 'key.w.dbl': 'ดับเบิลคลิก',
+  'keys.g.tools': 'เครื่องมือ', 'keys.g.edit': 'แก้ไข', 'keys.g.arrange': 'จัดเรียง', 'keys.g.move': 'ขยับและเลือก', 'keys.g.modes': 'แปลงรูป', 'keys.g.view': 'มุมมองและแอป',
+  'keys.short': 'คีย์ลัด', 'mode.perspS': 'มุมมอง', 'keys.cut': 'ตัด', 'keys.nudge': 'ขยับทีละนิด', 'keys.nudge10': 'ขยับ 10 px', 'keys.noSnap': 'ลากแบบไม่เกาะเส้น', 'keys.deep': 'เลือกชิ้นข้างในกลุ่ม', 'keys.enter': 'เข้ากลุ่ม / แก้จุดเส้น', 'keys.pivot': 'ย้ายจุดหมุน', 'keys.back': 'ยกเลิก / ถอยออก', 'keys.pan': 'เลื่อนผืนงาน',
+  'io.f.png': 'รูปภาพ', 'io.f.svg': 'เวกเตอร์', 'io.f.json': 'ไว้แก้ต่อ', 'set.p.look': 'หน้าตา', 'set.p.canvas': 'ผืนงาน', 'set.p.cursor': 'เคอร์เซอร์', 'set.p.sound': 'เสียง',
   'sp.full': 'เปิดรูปเต็มจอ', 'sp.backApp': 'กลับ', 'sp.hold': 'กดค้างที่รูปเพื่อบันทึก', 'sp.hintTouch': 'กดค้างที่รูป แล้วเลือกบันทึกไปยังรูปภาพ หรือดาวน์โหลดรูปภาพ',
   'sp.linkT': 'กดค้างแล้วไม่มีอะไรขึ้น? ใช้ลิงก์แทน', 'sp.linkD': 'จะอัปรูปไปที่ Sekai ใครมีลิงก์ก็เปิดดูได้', 'sp.linkGo': 'สร้างลิงก์รูป', 'sp.linkBusy': 'กำลังอัปโหลด…', 'sp.linkOk': 'ได้ลิงก์แล้ว เปิดในเบราว์เซอร์ แล้วกดค้างที่รูปหรือใช้เมนูเพื่อดาวน์โหลด', 'sp.linkOpen': 'เปิดรูป', 'sp.linkCopy': 'คัดลอกลิงก์', 'sp.linkCopied': 'คัดลอกลิงก์แล้ว', 'sp.linkFail': 'Sekai ไม่ส่งลิงก์กลับมา เช็กเน็ตแล้วลองใหม่ หรือใช้ เปิดรูปเต็มจอ', 'sp.linkRetry': 'ลองใหม่',
   'sp.pageT': 'อีกวิธี: ปิดแอปแล้วโชว์รูปแทน', 'sp.pageD': 'จะปิดหน้าแก้ไขแล้วเหลือแค่ไฟล์รูป อิโมจิที่ทำอยู่จะหาย ถ้ายังไม่ได้คัดลอก Project JSON ไว้', 'sp.pageGo': 'ปิดหน้าแก้ไขแล้วโชว์รูป',
@@ -1785,7 +1893,7 @@ const ICON_SET = {
   warp: '<path d="M4 6c5-3 11 3 16 0M4 12c5-3 11 3 16 0M4 18c5-3 11 3 16 0"/><path d="M6 5.5v14M12 7v12M18 5.5v14" opacity=".5"/>',
   perspective: '<path d="M7 5h10l4 14H3z"/><path d="M12 5v14M5 12h14" opacity=".5"/>',
   pivot: '<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
-  reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/>',
+  reset: '<path d="M4 5v5h5"/><path d="M4.6 10a8 8 0 1 1-.4 4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   alignL: '<path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1.5"/><rect x="7" y="14" width="7" height="4" rx="1.5"/>',
   alignCH: '<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1.5"/><rect x="8" y="14" width="8" height="4" rx="1.5"/>',
   alignR: '<path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1.5"/><rect x="10" y="14" width="7" height="4" rx="1.5"/>',
@@ -3982,6 +4090,69 @@ const INK = (() => {
   return { PRESETS, KEYS, params, presetOf, Stabilizer, resample, corners, refine, fitCubic, build, smoothSub, segsD };
 })();
 
+/* ===== Keyboard: one place for how shortcuts are read, written and listed =====
+   Written the way the device writes them (⇧⌘Z on Mac and iPad, Ctrl+Shift+Z elsewhere) and shown in menus only when a
+   keyboard is really there: a mouse device, or after the first shortcut-like key press on a tablet. */
+const KEYS = (() => {
+  const { esc } = U, root = document.documentElement;
+  const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || '') || /Mac OS|iPhone|iPad/.test(navigator.userAgent);
+  const SYM = mac ? { Ctrl: '⌘', Shift: '⇧', Alt: '⌥', Del: '⌫', Enter: '↩', Esc: 'esc', Space: 'space' } : {};
+  const ARW = { Left: '←', Right: '→', Up: '↑', Down: '↓' };
+  const one = k => SYM[k] || ARW[k] || k;
+  const split = c => { const p = c.split(' '); if (!mac) return p; const o = { Alt: 0, Shift: 1, Ctrl: 2 }; return p.map((k, i) => [k in o ? o[k] : 9 + i, k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
+  const text = c => split(c).map(one).join(mac ? '' : '+');
+  const word = k => ({ drag: T('key.w.drag'), click: T('key.w.click'), dbl: T('key.w.dbl') }[k]);
+  const caps = c => `<span class="keys" data-combo="${esc(c)}">${split(c).map(k => word(k) ? `<span>${esc(word(k))}</span>` : `<kbd>${esc(one(k))}</kbd>`).join('')}</span>`;
+
+  // the Latin key for an event, also when a Thai (or other non-Latin) layout is active, and without Shift's own symbol
+  const CODE = { Digit0: '0', Equal: '=', Minus: '-', BracketLeft: '[', BracketRight: ']' };
+  function of(e) {
+    const c = e.code || '';
+    if (CODE[c] && (e.key === '{' || e.key === '}' || e.key.charCodeAt(0) > 126)) return CODE[c];
+    if (/^Key[A-Z]$/.test(c) && !/^[a-z]$/i.test(e.key)) return c.slice(3).toLowerCase();
+    return e.key.toLowerCase();
+  }
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
+  const seen = () => root.classList.add('kb');
+  if (fine.matches) seen();
+  addEventListener('keydown', e => { const t = (e.target.tagName || '').toLowerCase(); if (e.metaKey || e.ctrlKey || e.altKey || (t !== 'input' && t !== 'textarea' && e.key !== 'Unidentified')) seen(); }, true);
+
+  const GROUPS = () => [
+    ['keys.g.tools', [['tool.select', 'V'], ['tool.pen', 'P'], ['tool.shape', 'S'], ['tool.hand', 'H'], ['dice.go', 'R']]],
+    ['keys.g.edit', [['top.undo', 'Ctrl Z'], ['top.redo', 'Ctrl Shift Z'], ['act.copy', 'Ctrl C'], ['keys.cut', 'Ctrl X'], ['act.paste', 'Ctrl V'], ['act.dup', 'Ctrl D'], ['act.delete', 'Del'], ['act.selectAll', 'Ctrl A']]],
+    ['keys.g.arrange', [['act.group', 'Ctrl G'], ['act.ungroup', 'Ctrl Shift G'], ['act.merge', 'Ctrl E'], ['ar.fwd', ']'], ['ar.back', '['], ['ar.top', 'Shift ]'], ['ar.bottom', 'Shift ['], ['act.flipH', 'Shift H'], ['act.flipV', 'Shift V']]],
+    ['keys.g.move', [['keys.nudge', 'Left|Right|Up|Down'], ['keys.nudge10', 'Shift Left|Right|Up|Down'], ['keys.noSnap', 'Alt drag'], ['keys.deep', 'Ctrl click'], ['keys.enter', 'dbl']]],
+    ['keys.g.modes', [['mode.free', 'T'], ['mode.skew', 'K'], ['mode.warp', 'W'], ['mode.persp', 'E'], ['mode.nodes', 'A'], ['keys.pivot', 'O'], ['common.apply', 'Enter'], ['keys.back', 'Esc']]],
+    ['keys.g.view', [['act.fit', '0'], ['menu.zoomIn', '+'], ['menu.zoomOut', '−'], ['set.grid', 'G'], ['keys.pan', 'Space drag'], ['cmd.title', 'Ctrl K'], ['menu.projects', 'Ctrl S']]]
+  ];
+  const row = ([l, c]) => { const [first, ...rest] = c.split('|'); return `<li><span>${esc(T(l).replace(/…$/, ''))}</span>${rest.length ? `<span class="keys" data-combo="${esc(first)}">${split(first).map(k => `<kbd>${esc(one(k))}</kbd>`).join('')}${rest.map(k => `<kbd>${one(k)}</kbd>`).join('')}</span>` : caps(c)}</li>`; };
+  const TIPS = [['library', 1], ['transform', 2], ['pivot', 3], ['split', 4], ['group', 5], ['hand', 6], ['warp', 7]];
+  function open(tab = 'keys') {
+    const pane = t => t === 'keys'
+      ? `${root.classList.contains('kb') ? '' : `<p class="note keysNote">${icon('keyboard')}<span>${esc(T('keys.touch'))}</span></p>`}<div class="keysGrid">${GROUPS().map(([g, l]) => `<section><h4>${esc(T(g))}</h4><ul>${l.map(row).join('')}</ul></section>`).join('')}</div>`
+      : `<ul class="tipList">${TIPS.map(([i, n]) => `<li>${icon(i)}<span>${esc(T('tip.' + n))}</span></li>`).join('')}</ul>`;
+    IO.openModal(`<h3>${esc(T('help.title'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>
+      <div class="seg helpTabs" id="helpTabs" role="tablist">${[['keys', 'menu.shortcuts'], ['tips', 'sec.tips']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-help="${k}">${esc(T(l))}</button>`).join('')}</div><div id="helpPane" role="tabpanel">${pane(tab)}</div>`, b => {
+      b.classList.add('wide', 'xwide');
+      b.onclick = e => {
+        if (e.target.closest('[data-close]')) return IO.closeModal();
+        const h = e.target.closest('[data-help]'); if (!h) return; tab = h.dataset.help;
+        b.querySelectorAll('[data-help]').forEach(x => { x.classList.toggle('on', x === h); x.setAttribute('aria-selected', x === h); }); b.querySelector('#helpPane').innerHTML = pane(tab);
+      };
+      // press a shortcut while the list is open and its row lights up
+      const hit = e => {
+        if (!b.querySelector('.keysGrid')) { if (!document.getElementById('helpPane')) removeEventListener('keydown', hit); return; }
+        const n = { arrowleft: 'Left', arrowright: 'Right', arrowup: 'Up', arrowdown: 'Down', delete: 'Del', backspace: 'Del', enter: 'Enter', '=': '+', '-': '−' }, k = of(e); if (['shift', 'control', 'meta', 'alt', 'escape', 'tab'].includes(k)) return;
+        const key = n[k] || k.toUpperCase(), c = [(e.ctrlKey || e.metaKey) && 'Ctrl', e.shiftKey && key !== '+' && 'Shift', key.length > 1 && /Left|Right|Up|Down/.test(key) ? 'Left' : key].filter(Boolean).join(' ');
+        const m = [...b.querySelectorAll('[data-combo]')].find(x => x.dataset.combo === c); if (!m) return; if (k !== 'enter') e.preventDefault();
+        const li = m.closest('li'); li.classList.remove('hit'); void li.offsetWidth; li.classList.add('hit'); li.scrollIntoView({ block: 'nearest' });
+      };
+      addEventListener('keydown', hit);
+    });
+  }
+  return { mac, text, caps, of, open };
+})();
+
 /* ===== Low-detail stand-in for zooming and panning =====
    Redrawing a full SVG (gradients, grid, shadows, handles) at every zoom step is what makes iPads stutter.
    While idle the artboard is painted once into a bitmap; during a gesture the SVG is hidden and only that bitmap is
@@ -5440,7 +5611,7 @@ const ED = (() => {
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
     if (document.getElementById('modal').classList.contains('show')) { if (e.key === 'Escape') IO.closeModal(); return; }
     if (UI.floatingOpen()) { if (e.key === 'Escape') UI.closeFloating(); return; }
-    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey, k = KEYS.of(e);
     if (e.key === ' ') { spaceDown = true; e.preventDefault(); if (!st) setStageCursor('grab'); return; }
     if (mod && k === 'z') { e.preventDefault(); cancelMode(); e.shiftKey ? DOC.redo() : DOC.undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); DOC.redo(); return; }
@@ -5480,8 +5651,8 @@ const ED = (() => {
       const [ox, oy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
       s.forEach(it => DOC.moveWorld(it, ox, oy)); DOC.emit('items'); nudgeCommit(s); return;
     }
-    if (e.key === ']') DOC.reorder(e.shiftKey ? 'top' : 1);
-    else if (e.key === '[') DOC.reorder(e.shiftKey ? 'bottom' : -1);
+    if (k === ']') DOC.reorder(e.shiftKey ? 'top' : 1);
+    else if (k === '[') DOC.reorder(e.shiftKey ? 'bottom' : -1);
     else if (k === 'h' && e.shiftKey) DOC.flip('h');
     else if (k === 'v' && e.shiftKey) DOC.flip('v');
     else if (k === 'v') setTool('select');
@@ -6387,13 +6558,13 @@ const CMD = (() => {
       ['rotate', T('act.rot90'), '', () => AL.rotateBy(90), sel], ['target', T('al.center'), '', () => AL.place('mc', 0), sel],
       ['front', T('ar.top'), 'Shift ]', () => DOC.reorder('top'), sel], ['back', T('ar.bottom'), 'Shift [', () => DOC.reorder('bottom'), sel],
       ['group', T('act.group'), 'Ctrl G', () => DOC.group(), sel], ['trash', T('act.delete'), 'Del', () => DOC.remove(), sel],
-      ['settings', T('menu.settings'), '', () => IO.settings(), true], ['info', T('menu.credits'), '', () => IO.credits(), true]
+      ['keyboard', T('help.title'), '', () => KEYS.open(), true], ['settings', T('menu.settings'), '', () => IO.settings(), true], ['info', T('menu.credits'), '', () => IO.credits(), true]
     ].map(([i, l, k, run, on]) => ({ i, l, k, run, on }));
   };
   function open() {
     let cmds = all(), q = '', at = 0;
     const view = () => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return cmds.filter(c => w.every(s => c.l.toLowerCase().includes(s))).sort((a, b) => b.on - a.on); };
-    const draw = () => { const l = view(); at = U.clamp(at, 0, Math.max(0, l.length - 1)); $('#cmdList').innerHTML = l.map((c, n) => `<button class="mi ${n === at ? 'cur' : ''}" data-c="${cmds.indexOf(c)}" ${c.on ? '' : 'disabled'}>${icon(c.i)}<span>${esc(c.l)}</span>${c.k ? `<span class="k">${esc(c.k)}</span>` : ''}</button>`).join('') || `<div class="empty">${esc(T('cmd.none'))}</div>`; };
+    const draw = () => { const l = view(); at = U.clamp(at, 0, Math.max(0, l.length - 1)); $('#cmdList').innerHTML = l.map((c, n) => `<button class="mi ${n === at ? 'cur' : ''}" data-c="${cmds.indexOf(c)}" ${c.on ? '' : 'disabled'}>${icon(c.i)}<span>${esc(c.l)}</span>${c.k ? `<span class="k">${esc(KEYS.text(c.k))}</span>` : ''}</button>`).join('') || `<div class="empty">${esc(T('cmd.none'))}</div>`; };
     const run = c => { if (!c || !c.on) return; IO.closeModal(); setTimeout(c.run, 30); };
     IO.openModal(`<h3>${esc(T('cmd.title'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3><label class="search" style="margin:0 0 10px">${icon('search')}<input id="cmdQ" type="search" autocomplete="off" placeholder="${esc(T('cmd.ph'))}" aria-label="${esc(T('cmd.ph'))}"></label><div id="cmdList" class="cmdList"></div>`, b => {
       const inp = $('#cmdQ'); draw();
@@ -6403,8 +6574,8 @@ const CMD = (() => {
       b.onclick = e => { if (e.target.closest('[data-close]')) return IO.closeModal(); const c = e.target.closest('[data-c]'); if (c) run(cmds[+c.dataset.c]); };
     });
   }
-  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdQ') ? IO.closeModal() : open(); return; }
-    if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !/^(input|textarea|select)$/i.test(e.target.tagName || '') && !$('#modal').classList.contains('show')) STARTER.roll(); });
+  addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && KEYS.of(e) === 'k') { e.preventDefault(); $('#cmdQ') ? IO.closeModal() : open(); return; }
+    if (KEYS.of(e) === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !/^(input|textarea|select)$/i.test(e.target.tagName || '') && !$('#modal').classList.contains('show')) STARTER.roll(); });
   return { open, all };
 })();
 
@@ -6425,12 +6596,12 @@ const UI = (() => {
       if (m === 'sep') return '<hr>';
       if (m.head) return `<div class="ph">${esc(m.head)}</div>`;
       if (m.grid) return `<div class="pgrid">${m.grid.map((g, j) => `<button class="mi" data-mi="${i}.${j}" aria-label="${esc(g.label)}" data-tip="${esc(g.label)}">${icon(g.icon)}</button>`).join('')}</div>`;
-      return `<button class="mi ${m.on ? 'on' : ''} ${m.danger ? 'danger' : ''}" data-mi="${i}" role="menuitem" ${m.disabled ? 'disabled aria-disabled="true"' : ''}>${m.icon ? icon(m.icon) : '<span style="width:18px"></span>'}<span>${esc(m.label)}</span>${m.k ? `<span class="k">${esc(m.k)}</span>` : ''}</button>`;
+      return `<button class="mi ${m.on ? 'on' : ''} ${m.danger ? 'danger' : ''}" data-mi="${i}" role="menuitem" ${m.disabled ? 'disabled aria-disabled="true"' : ''}>${m.icon ? icon(m.icon) : '<span style="width:18px"></span>'}<span>${esc(m.label)}</span>${m.k ? `<span class="k">${esc(KEYS.text(m.k))}</span>` : ''}</button>`;
     }).join('');
   }
   function menu(anchor, items) {
     items = items.filter(Boolean);
-    const el = pop();
+    const el = pop(); hideTip();
     el.innerHTML = renderMenu(items);
     el.onclick = e => {
       const b = e.target.closest('[data-mi]'); if (!b) return;
@@ -6455,15 +6626,15 @@ const UI = (() => {
     const list = $$('.mi:not([disabled])', pop()); const i = list.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); (list[i + 1] || list[0]).focus(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); (list[i - 1] || list[list.length - 1]).focus(); }
-    if (e.key === 'Escape') closeFloating();
+    if (e.key === 'Escape') { e.stopPropagation(); closeFloating(); }
   });
 
   /* ================= Tooltips (hover on mouse, long-press on touch) ================= */
   const tip = () => $('#tip');
   let tipT = 0, suppressClick = false;
   function showTip(el) {
-    const t = el.dataset.tip || el.getAttribute('aria-label'); if (!t) return;
-    tip().innerHTML = esc(t) + (el.dataset.k ? `<kbd>${esc(el.dataset.k)}</kbd>` : '');
+    const t = el.dataset.tip || el.getAttribute('aria-label'); if (!t || (popOpen && !el.closest('#pop'))) return;
+    tip().innerHTML = esc(t) + (el.dataset.k ? `<kbd>${esc(KEYS.text(el.dataset.k))}</kbd>` : '');
     const r = el.getBoundingClientRect(), tw = tip().offsetWidth, th = tip().offsetHeight;
     let y = r.bottom + 8; if (y + th > innerHeight - 8) y = r.top - th - 8;
     tip().style.left = U.clamp(r.left + r.width / 2 - tw / 2, 8, innerWidth - tw - 8) + 'px'; tip().style.top = y + 'px';
@@ -6548,8 +6719,7 @@ const UI = (() => {
   function renderLibChrome() {
     $('#libTabs').innerHTML = [['cats', 'library', 'lib.tab.cats', 'lib.tab.catsFull'], ['fav', 'star', 'lib.tab.fav', 'lib.tab.favFull'], ['recent', 'clock', 'lib.tab.recent', 'lib.tab.recentFull'], ['coll', 'collection', 'lib.tab.coll', 'lib.tab.collFull']]
       .map(([k, i, n, full]) => `<button role="tab" aria-selected="${lib.tab === k && !lib.q}" class="${lib.tab === k && !lib.q ? 'on' : ''}" data-ltab="${k}" aria-label="${esc(T(full))}" data-tip="${esc(T(full))}">${icon(i)}<span>${esc(T(n))}</span></button>`).join('');
-    $('#catNav').innerHTML = lib.tab === 'cats' && !lib.q ? `<div class="chips" role="tablist">${[...AS.cats, { id: 'mine', th: T('cat.mine'), en: T('cat.mine') }].map(c => `<button class="chip ${c.id === lib.cat ? 'on' : ''}" data-cat="${c.id}">${esc(AS.catName(c))}</button>`).join('')}</div>
-      <div class="srcRow"><span>${esc(T('lib.source'))}</span>${[['all', T('lib.src.all')], ['twemoji', 'Twemoji'], ['noto', 'Noto']].map(([k, n]) => `<button class="chip ${lib.src === k ? 'on' : ''}" data-src="${k}">${esc(n)}</button>`).join('')}</div>` : '';
+    $('#catNav').innerHTML = lib.tab === 'cats' && !lib.q ? `<div class="chips" role="tablist">${[...AS.cats, { id: 'mine', th: T('cat.mine'), en: T('cat.mine') }].map(c => `<button class="chip ${c.id === lib.cat ? 'on' : ''}" data-cat="${c.id}">${esc(AS.catName(c))}</button>`).join('')}</div>` : '';
   }
   function tile(m) {
     const fav = AS.isFav(m.id), label = AS.label(m);
@@ -6560,7 +6730,8 @@ const UI = (() => {
   function renderLib() {
     renderLibChrome();
     const body = $('#libBody'); let html = '';
-    const info = (t, n) => `<div class="libInfo"><b>${t}</b><span>${esc(T('lib.count', { n }))}</span></div>`;
+    const SRC = { all: T('lib.src.all'), twemoji: 'Twemoji', noto: 'Noto' };
+    const info = (t, n) => `<div class="libInfo"><b>${t}</b><span>${esc(T('lib.count', { n }))}</span>${lib.tab === 'cats' || lib.q ? `<button class="srcBtn ${lib.src === 'all' ? '' : 'on'}" data-srcmenu data-menu aria-haspopup="menu" aria-label="${esc(T('lib.source') + ': ' + SRC[lib.src])}">${icon('filter')}${esc(SRC[lib.src])}</button>` : ''}</div>`;
     const empty = t => `<div class="empty">${t}</div>`;
     if (lib.q) {
       let list = AS.query({ q: lib.q, src: lib.src }); const n = list.length; list = list.slice(0, 300);
@@ -6581,7 +6752,7 @@ const UI = (() => {
       }
     } else if (lib.cat === 'components') {
       const list = AS.query({ cat: 'components', src: lib.src });
-      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), list.length) + `<div class="note" style="margin:0 2px 4px">${esc(T('lib.partsNote'))}</div>`;
+      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), list.length);
       for (const k of KIND) { const g = list.filter(m => m.kind === k); if (g.length) html += `<div class="secTitle">${esc(T('lib.kind.' + k))} · ${g.length}</div>` + grid(g); }
     } else {
       const list = AS.query({ cat: lib.cat, src: lib.src }), c = AS.cats.find(x => x.id === lib.cat);
@@ -6630,6 +6801,7 @@ const UI = (() => {
     body.addEventListener('click', e => {
       const f = e.target.closest('[data-fav]');
       if (f) { e.stopPropagation(); const on = AS.toggleFav(f.dataset.fav); f.classList.toggle('on', on); f.setAttribute('aria-label', T(on ? 'lib.unfav' : 'lib.fav')); U.toast(T(on ? 'lib.favAdded' : 'lib.favRemoved')); if (lib.tab === 'fav') renderLib(); return; }
+      const sm = e.target.closest('[data-srcmenu]'); if (sm) { menu(sm.getBoundingClientRect(), [['all', T('lib.src.all')], ['twemoji', 'Twemoji'], ['noto', 'Noto']].map(([k, n]) => ({ icon: lib.src === k ? 'check' : '', label: n, on: lib.src === k, run: () => { lib.src = k; renderLib(); } }))); return; }
       const co = e.target.closest('[data-coll]'); if (co) { lib.coll = co.dataset.coll; renderLib(); return; }
       if (e.target.closest('[data-collback]')) { lib.coll = null; renderLib(); return; }
       if (e.target.closest('[data-collnew]')) { IO.openModal(`<h3>${esc(T('lib.newColl'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3><div class="mrow"><input class="inp" id="cn" placeholder="${esc(T('lib.newCollName'))}" style="flex:1" maxlength="40"><button class="btn primary" id="cnOk">${esc(T('common.create'))}</button></div>`, box => { box.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }; $('#cnOk').onclick = () => { AS.createColl($('#cn').value.trim() || T('lib.myColl')); IO.closeModal(); renderLib(); }; }); return; }
@@ -6794,7 +6966,7 @@ const UI = (() => {
     $$('#inspTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === inspTab));
     if (inspTab === 'layers') { renderLayers(); inspKey = 'layers'; return; }
     const s = DOC.selected();
-    const key = s.map(i => i.id + i.kind + i.lock + i.hide + (i.geo ? 'g' : '') + (i.clip ? 'c' : '') + ((DOC.parentOf(i.id) || {}).id || '')).join(',') + '|' + ED.mode + '|' + ED.pivotEdit + '|' + I18N.lang;
+    const key = s.map(i => i.id + i.kind + i.lock + i.hide + (i.geo ? 'g' : '') + (i.clip ? 'c' : '') + ((DOC.parentOf(i.id) || {}).id || '')).join(',') + '|' + ED.mode + '|' + ED.pivotEdit + '|' + I18N.lang + (s.length ? '' : '|' + DOC.items.length);
     if (!force && key === inspKey) { refreshValues(); return; }
     if (!force && body.contains(document.activeElement) && document.activeElement.matches('input')) { refreshValues(); return; }
     inspKey = key;
@@ -6811,16 +6983,12 @@ const UI = (() => {
         <div>${tg('grid', 'set.grid')}${tg('snap', 'set.snap')}${tg('guides', 'set.guides')}${tg('snapCenter', 'set.snapCenter')}</div>
         <span class="lbl2">${esc(T('set.gridSize'))}</span><div class="seg" id="gridSeg">${[8, 16, 32].map(g => `<button data-grid="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div>
         <div class="bRow">${btnL('selall', 'cursor', T('act.selectAll'), DOC.items.length ? '' : 'disabled')}${btnL('multi', 'group', T(ED.multi ? 'act.multiOff' : 'act.multiOn'), ED.multi ? 'on' : '')}</div>`)
-      + sec('tips', T('sec.tips'), 'info', `<ul class="tips">${['tip.1', 'tip.2', 'tip.3', 'tip.4', 'tip.5', 'tip.6', 'tip.7'].map(k => `<li>${esc(T(k))}</li>`).join('')}</ul>`)
-      + (isMobile() ? '' : sec('keys', T('sec.keys'), 'keyboard', shortcutsHTML()));
-  }
-  function shortcutsHTML() {
-    return `<div class="kbd">${[['V / P / S / H', 'key.tools'], ['T / K / W / E / A', 'key.modes'], ['O', 'key.pivot'], ['Enter / Esc', 'key.enterEsc'], ['Double-click', 'key.dbl'], ['Ctrl/⌘ + click', 'key.deep'], ['Ctrl Z / Ctrl Shift Z', 'key.undo'], ['Ctrl D', 'key.dup'], ['Ctrl C / V / X', 'key.clip'], ['Ctrl G / Ctrl Shift G', 'key.group'], ['Ctrl E', 'key.merge'], ['Del', 'key.del'], ['[ ]', 'key.order'], ['Arrows', 'key.nudge'], ['Shift H / Shift V', 'key.flip'], ['Space + drag', 'key.pan'], ['Alt + drag', 'key.alt'], ['0 / + / −', 'key.zoom'], ['Ctrl S', 'key.save']].map(([k, d]) => `<kbd>${esc(k)}</kbd><span>${esc(T(d))}</span>`).join('')}</div>`;
+      + `<div class="helpCard"><button class="btn" data-help="keys">${icon('keyboard')}<span class="lbl">${esc(T('keys.short'))}</span></button><button class="btn" data-help="tips">${icon('info')}<span class="lbl">${esc(T('sec.tips'))}</span></button></div>`;
   }
   function modeSeg(it) {
     const m = ED.mode, isG = it.kind === 'group';
     const modes = [['free', 'transform', 'mode.free'], ['skew', 'skew', 'mode.skew'], ['warp', 'warp', 'mode.warp'], ['persp', 'perspective', 'mode.persp'], ['nodes', 'pen', 'mode.nodes']].filter(([k]) => !isG || k === 'free' || k === 'skew');
-    return `<div class="seg" id="modeSeg">${modes.map(([k, i, n]) => `<button data-mode="${k}" class="${m === k ? 'on' : ''}" aria-label="${esc(T(n))}">${icon(i)}<span>${esc(T(n))}</span></button>`).join('')}</div>`;
+    return `<div class="seg" id="modeSeg">${modes.map(([k, i, n]) => `<button data-mode="${k}" class="${m === k ? 'on' : ''}" aria-label="${esc(T(n))}">${icon(i)}<span>${esc(T(k === 'persp' ? 'mode.perspS' : n))}</span></button>`).join('')}</div>`;
   }
   function crumbs(it) {
     const anc = DOC.ancestors(it.id);
@@ -7034,6 +7202,7 @@ const UI = (() => {
     });
   }
   function initInspector() {
+    $('#inspBody').addEventListener('click', e => { const h = e.target.closest('[data-help]'); if (h) KEYS.open(h.dataset.help); });
     const body = $('#inspBody');
     $('#inspTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; inspTab = b.dataset.tab; renderInspector(true); syncNav(); };
     body.addEventListener('click', e => {
@@ -7325,15 +7494,6 @@ const UI = (() => {
   function positionCtx() {
     const ctx = $('#ctx'); if (!ctx.classList.contains('show') || isMobile()) return;
     ctx.classList.toggle('busy', ED.busy);
-    const s = DOC.selected().filter(i => !DOC.isHidden(i)); if (!s.length) return;
-    const W = $('#canvasWrap').clientWidth, H = $('#canvasWrap').clientHeight;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    s.forEach(it => DOC.worldPoints(it).forEach(([x, y]) => { const [sx, sy] = ED.toScr(x, y); x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy); }));
-    const w = ctx.offsetWidth, h = ctx.offsetHeight, M = 10, knob = 46, leftMin = M;
-    let x = (x0 + x1) / 2 - w / 2, y = y0 - knob - h - 6;
-    if (y < M) { y = y1 + 24; if (y + h > H - 76) y = M; }
-    x = U.clamp(x, Math.min(leftMin, W - w - M), Math.max(M, W - w - M));
-    ctx.style.left = Math.round(x) + 'px'; ctx.style.top = Math.round(y) + 'px';
   }
   function renderModeBar() {
     const bar = $('#modeBar'), m = ED.mode, it = DOC.selected()[0];
@@ -7470,13 +7630,11 @@ const UI = (() => {
     $('#bSettings').onclick = () => IO.settings();
     $('#bMore').onclick = e => {
       const r = e.currentTarget.getBoundingClientRect();
+      const m = isMobile();
       menu(r, [{ icon: 'file', label: T('menu.new'), run: () => STARTER.newDialog() }, { icon: 'folder', label: T('menu.projects'), k: 'Ctrl S', run: () => IO.projects() }, { icon: 'history', label: T('safe.history'), run: () => SAFE.open() }, { icon: 'upload', label: T('menu.upload'), run: () => $('#fUpload').click() }, 'sep',
-      { icon: 'command', label: T('cmd.title'), k: 'Ctrl K', run: () => CMD.open() }, { icon: 'palette', label: T('th.title'), run: () => THEME.open() }, 'sep',
-      { icon: 'zoomIn', label: T('menu.zoomIn'), k: '+', run: () => ED.zoomTo(ED.vp.z * 1.25) }, { icon: 'zoomOut', label: T('menu.zoomOut'), k: '−', run: () => ED.zoomTo(ED.vp.z / 1.25) }, { icon: 'fit', label: T('act.fit'), k: '0', run: () => ED.fit(0, true) }, 'sep',
-      { icon: 'keyboard', label: T('menu.shortcuts'), run: () => IO.openModal(`<h3>${esc(T('menu.shortcuts'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>${shortcutsHTML()}`, b => b.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }) },
-      { icon: 'duplicates', label: T('menu.dedup'), run: () => DDUI.open() },
-      { icon: 'settings', label: T('menu.settings'), run: () => IO.settings() },
-      { icon: 'info', label: T('menu.credits'), run: () => IO.credits() }]);
+      m ? { icon: 'fit', label: T('act.fit'), run: () => ED.fit(0, true) } : null, { icon: 'command', label: T('cmd.title'), k: 'Ctrl K', run: () => CMD.open() }, { icon: 'duplicates', label: T('menu.dedup'), run: () => DDUI.open() }, 'sep',
+      { icon: 'palette', label: T('th.title'), run: () => THEME.open() }, { icon: 'settings', label: T('menu.settings'), run: () => IO.settings() }, 'sep',
+      { icon: 'keyboard', label: T('help.title'), run: () => KEYS.open(m ? 'tips' : 'keys') }, { icon: 'info', label: T('menu.credits'), run: () => IO.credits() }]);
     };
     const pn = $('#projName');
     pn.value = IO.projectName();
@@ -7585,12 +7743,12 @@ const DDUI = (() => {
   return { open, uploadCheck };
 })();
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.2';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;
   const modal = () => $('#modal'), box = () => $('#modalBox');
-  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box());
+  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide', 'xwide'); box().innerHTML = html; hydrateIcons(box());
     if (!modal().classList.contains('show')) returnTo = document.activeElement;
     const h = box().querySelector('h3'), app = $('#app'); if (h) { h.id = 'modalTitle'; box().setAttribute('aria-labelledby', 'modalTitle'); }
     modal().classList.add('show'); if (app) app.inert = true; box().tabIndex = -1; box().focus({ preventScroll: true }); }
@@ -7721,24 +7879,25 @@ const IO = (() => {
   function exportDialog() {
     let any = false; DOC.walk(i => { if (!i.hide && i.kind !== 'group') any = true; });
     if (!any) { U.toast(T('io.empty')); return; }
+    const F = { png: ['PNG', 'io.f.png'], svg: ['SVG', 'io.f.svg'], json: ['JSON', 'io.f.json'] };
     open(`${head(T('io.exportTitle'))}
-      <div class="preview" id="exPrev"></div>
-      <div class="mrow"><label>${esc(T('io.format'))}</label><div class="seg" id="exFmt">${['png', 'svg', 'json'].map(f => `<button data-v="${f}">${f === 'json' ? 'Project JSON' : f.toUpperCase()}</button>`).join('')}</div></div>
-      <div class="mrow" id="rowSize"><label>${esc(T('io.resolution'))}</label><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(s => `<button data-v="${s}">${s}</button>`).join('')}</div><input class="inp" id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}" style="width:96px"> px</div>
-      <div class="mrow" id="rowBg"><label>${esc(T('io.background'))}</label><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div>
-      <div class="mrow"><label>${esc(T('io.filename'))}</label><input class="inp" id="exName" style="flex:1;min-width:140px" aria-label="${esc(T('io.filename'))}"></div>
-      <div class="mrow" style="justify-content:flex-end;margin:16px 0 0">
-        <button class="btn" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button>
-        <button class="btn solid" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button>
-        <button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button>
-      </div><div class="note" id="exNote" style="margin-top:8px"></div>`);
+      <div class="exGrid"><div class="preview" id="exPrev"></div>
+      <div class="exSide">
+        <div class="frow"><span class="flab">${esc(T('io.format'))}</span><div class="seg tall" id="exFmt">${Object.entries(F).map(([k, [n, d]]) => `<button data-v="${k}"><b>${n}</b><small>${esc(T(d))}</small></button>`).join('')}</div></div>
+        <div class="frow" id="rowSize"><span class="flab">${esc(T('io.resolution'))}</span><div class="fline"><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(z => `<button data-v="${z}">${z}</button>`).join('')}</div><label class="field exPx"><input id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}"><em>px</em></label></div></div>
+        <div class="frow" id="rowBg"><span class="flab">${esc(T('io.background'))}</span><div class="fline"><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div></div>
+        <div class="frow"><label class="flab" for="exName">${esc(T('io.filename'))}</label><div class="fext"><input class="inp" id="exName"><span id="exExt"></span></div></div>
+        <div class="note" id="exNote"></div>
+      </div></div>
+      <div class="mFoot"><button class="btn" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button><span class="grow"></span><button class="btn solid" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button><button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button></div>`);
+    box().classList.add('wide');
     const bgVal = () => ex.bg === 'transparent' ? null : ex.bg === 'white' ? '#ffffff' : ex.color;
     const sync = () => {
       U.store.set('em.export', ex);
       box().querySelectorAll('#exFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.fmt));
       box().querySelectorAll('#exSize button').forEach(b => b.classList.toggle('on', +b.dataset.v === ex.size));
       box().querySelectorAll('#exBg button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.bg));
-      $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
+      $('#exExt').textContent = '.' + ex.fmt; $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
       $('#rowSize').style.display = ex.fmt === 'png' ? '' : 'none'; $('#rowBg').style.display = ex.fmt === 'json' ? 'none' : '';
       const svg = R.exportSVG({ bg: bgVal() });
       $('#exPrev').innerHTML = `<img alt="${esc(T('io.preview'))}" src="${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}">`;
@@ -7804,7 +7963,7 @@ const IO = (() => {
 
   /* ---- autosave + named projects (this browser only) ---- */
   let current = U.store.get('em.currentMeta', { id: null, name: '' });
-  function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); }
+  function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); el.dataset.tip = T(kind === 'err' ? 'save.full' : key === 'save.saved' ? (PLATFORM.persistent ? 'save.savedTip' : 'save.memTip') : key, p); if (key === 'save.saved' && !PLATFORM.persistent) { el.querySelector('.st').textContent = T('save.mem'); el.classList.add('mem'); } }
   // small store first; when it is full the database takes over, and the newer of the two is used at start
   function store(d) {
     if (U.store.set('em.autosave', d)) { if (DB.get('autosave', null)) DB.del('autosave'); return true; }
@@ -7882,26 +8041,29 @@ const IO = (() => {
     </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">SVG Emoji Maker ${APP_VERSION} · ${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
     box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
   }
+  let setTab = 'look';
   function settings() {
     const o = ED.opts;
     const tg = (k, l, d) => `<label class="toggle"><span>${esc(T(l))}${d ? `<br><span class="note">${esc(T(d))}</span>` : ''}</span><input type="checkbox" data-sopt="${k}" ${o[k] ? 'checked' : ''}></label>`;
-    open(`${head(T('set.title'))}
-      <div class="setLook"><span class="lbl2">${esc(T('set.look'))}</span>${THEME.pickerHTML()}</div>
-      <div class="mrow"><label>${esc(T('set.lang'))}</label><div class="seg" id="sLang">${[['en', 'English'], ['th', 'ไทย']].map(([k, n]) => `<button data-l="${k}" class="${I18N.lang === k ? 'on' : ''}" lang="${k}">${n}</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.gridSize'))}</label><div class="seg" id="sGrid">${[8, 16, 32].map(g => `<button data-g="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.nudge'))}</label><div class="seg" id="sNudge">${[1, 2, 4, 8].map(g => `<button data-n="${g}" class="${o.nudge === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.bg'))}</label><div class="seg" id="sBg">${[['checker', 'set.bg.checker'], ['white', 'set.bg.white'], ['dark', 'set.bg.dark']].map(([k, n]) => `<button data-b="${k}" class="${o.bg === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
-      ${tg('grid', 'set.grid')}${tg('snap', 'set.snap', 'set.snapD')}${tg('guides', 'set.guides', 'set.guidesD')}${tg('snapCenter', 'set.snapCenter', 'set.snapCenterD')}${tg('reduce', 'set.reduce', 'set.reduceD')}
-      <div class="mrow"><label>${esc(T('set.cursor'))}</label><div class="seg" id="sCur">${[['custom', 'set.cursor.custom'], ['system', 'set.cursor.system']].map(([k, n]) => `<button data-cm="${k}" class="${CURSOR.prefs.mode === k ? 'on' : ''}">${esc(T(n))}</button>`).join('')}</div></div>
-      <div class="mrow"><label>${esc(T('set.cursorSize'))}</label><div class="seg" id="sCurSz">${[['s', 'S'], ['m', 'M'], ['l', 'L']].map(([k, n]) => `<button data-cz="${k}" class="${CURSOR.prefs.size === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-      <label class="toggle"><span>${esc(T('set.touchCur'))}<br><span class="note">${esc(T('set.touchCurD'))}</span></span><input type="checkbox" data-curtouch ${CURSOR.prefs.touch ? 'checked' : ''}></label>
-      ${document.getElementById('music-data') ? `<label class="toggle"><span>${esc(T('set.music'))}<br><span class="note">${esc(T('set.musicD'))}</span></span><input type="checkbox" data-music ${MUSIC.prefs.on && (MUSIC.playing || MUSIC.blocked) ? 'checked' : ''}></label>
-      ${SL.html({ variant: 'percent', label: T('set.musicVol'), attrs: 'data-musicvol', value: MUSIC.prefs.vol, def: 35, compact: true })}` : ''}
-      <p class="note">${esc(T('set.altNote'))}</p>`);
+    const seg = (id, attr, list, cur) => `<div class="seg" id="${id}">${list.map(([k, n, x]) => `<button data-${attr}="${k}" class="${String(cur) === String(k) ? 'on' : ''}" ${x || ''}>${esc(n)}</button>`).join('')}</div>`;
+    const row = (l, ctl, d) => `<div class="srow"><span>${esc(T(l))}${d ? `<span class="note">${esc(T(d))}</span>` : ''}</span>${ctl}</div>`;
+    const music = !!document.getElementById('music-data');
+    const px = l => l.map(g => [g, g + ' px']);
+    const PANES = {
+      look: ['palette', `${THEME.pickerHTML()}<div class="srows">${row('set.lang', seg('sLang', 'l', [['en', 'English', 'lang="en"'], ['th', 'ไทย', 'lang="th"']], I18N.lang))}${tg('reduce', 'set.reduce', 'set.reduceD')}</div>`],
+      canvas: ['grid', `<div class="srows">${row('set.bg', seg('sBg', 'b', [['checker', T('set.bg.checker')], ['white', T('set.bg.white')], ['dark', T('set.bg.dark')]], o.bg))}${tg('grid', 'set.grid')}${row('set.gridSize', seg('sGrid', 'g', px([8, 16, 32]), o.gridSize))}${tg('snap', 'set.snap', 'set.snapD')}${tg('guides', 'set.guides', 'set.guidesD')}${tg('snapCenter', 'set.snapCenter', 'set.snapCenterD')}${row('set.nudge', seg('sNudge', 'n', px([1, 2, 4, 8]), o.nudge))}</div>`],
+      cursor: ['cursor', `<div class="srows">${row('set.cursor', seg('sCur', 'cm', [['custom', T('set.cursor.custom')], ['system', T('set.cursor.system')]], CURSOR.prefs.mode))}${row('set.cursorSize', seg('sCurSz', 'cz', [['s', 'S'], ['m', 'M'], ['l', 'L']], CURSOR.prefs.size))}<label class="toggle"><span>${esc(T('set.touchCur'))}<br><span class="note">${esc(T('set.touchCurD'))}</span></span><input type="checkbox" data-curtouch ${CURSOR.prefs.touch ? 'checked' : ''}></label></div>`]
+    };
+    if (music) PANES.sound = ['music', `<div class="srows"><label class="toggle"><span>${esc(T('set.music'))}<br><span class="note">${esc(T('set.musicD'))}</span></span><input type="checkbox" data-music ${MUSIC.prefs.on && (MUSIC.playing || MUSIC.blocked) ? 'checked' : ''}></label><div>${SL.html({ variant: 'percent', label: T('set.musicVol'), attrs: 'data-musicvol', value: MUSIC.prefs.vol, def: 35, compact: true })}</div></div>`];
+    if (!PANES[setTab]) setTab = 'look';
+    open(`${head(T('set.title'))}<div class="setGrid"><div class="setNav" role="tablist" id="setNav">${Object.entries(PANES).map(([k, [i]]) => `<button role="tab" aria-selected="${k === setTab}" class="${k === setTab ? 'on' : ''}" data-pane="${k}">${icon(i)}<span>${esc(T('set.p.' + k))}</span></button>`).join('')}</div><div class="setPanes">${Object.entries(PANES).map(([k, [, h]]) => `<div role="tabpanel" data-paneof="${k}" ${k === setTab ? '' : 'hidden'}>${h}</div>`).join('')}</div></div>`);
+    box().classList.add('wide');
     SL.refresh(box());
     const b = box();
     b.onclick = e => {
       if (e.target.closest('[data-close]')) return closeModal();
+      const pn = e.target.closest('[data-pane]');
+      if (pn) { setTab = pn.dataset.pane; b.querySelectorAll('[data-pane]').forEach(x => { x.classList.toggle('on', x === pn); x.setAttribute('aria-selected', x === pn); }); b.querySelectorAll('[data-paneof]').forEach(x => { x.hidden = x.dataset.paneof !== setTab; }); return; }
       const l = e.target.closest('[data-l]'); if (l) { I18N.setLang(l.dataset.l); settings(); return; }
       const cm = e.target.closest('[data-cm]'), cz = e.target.closest('[data-cz]');
       if (cm || cz) { if (cm) CURSOR.setPref('mode', cm.dataset.cm); else CURSOR.setPref('size', cz.dataset.cz); e.target.closest('.seg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === (cm || cz))); return; }
