@@ -217,7 +217,7 @@ html:not(.kb) .pop .mi .k,html:not(.kb) .cmdList .k,html:not(.kb) #tip kbd{displ
 /* export */
 .exGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--s6);align-items:start}
 .exGrid .preview{margin:0;aspect-ratio:1}
-.exGrid .preview img{max-height:100%}
+.exGrid .preview img,.exGrid .preview canvas{max-height:100%}
 .exSide{display:flex;flex-direction:column;gap:var(--s4)}
 .frow{display:flex;flex-direction:column;gap:6px}
 .flab{font-size:var(--fs2);font-weight:600;color:var(--ink2)}
@@ -262,7 +262,7 @@ html:not(.kb) .pop .mi .k,html:not(.kb) .cmdList .k,html:not(.kb) #tip kbd{displ
   .modal{padding:var(--s4)}
   .keysGrid{columns:1}
   .exGrid{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
-  .exGrid .preview{aspect-ratio:auto;height:min(200px,26dvh)}.exGrid .preview img{max-height:min(176px,23dvh)}
+  .exGrid .preview{aspect-ratio:auto;height:min(200px,26dvh)}.exGrid .preview img,.exGrid .preview canvas{max-height:min(176px,23dvh)}
   .modal .seg button{padding:0 8px}
   .mFoot{flex-wrap:wrap}.mFoot .grow{display:none}.mFoot .btn{flex:1 1 40%}.mFoot .primary{order:-1;flex:1 1 100%;height:48px}
   .setGrid{grid-template-columns:minmax(0,1fr);gap:var(--s3);min-height:0}

@@ -36,7 +36,9 @@ const RASTER = (() => {
     /* dirty rectangles: `d` = changed since the last composite, `all` = touched by this stroke */
     const none = () => [w, h, 0, 0]; S.d = none(); S.all = none();
     const grow = (r, x0, y0, x1, y1) => { if (x0 < r[0]) r[0] = x0; if (y0 < r[1]) r[1] = y0; if (x1 > r[2]) r[2] = x1; if (y1 > r[3]) r[3] = y1; };
-    S.mark = (x0, y0, x1, y1) => { grow(S.d, x0, y0, x1, y1); grow(S.all, x0, y0, x1, y1); };
+    // … and per row, the part of `d` that really changed: a big brush only adds a thin crescent with each step
+    const rl = new Int32Array(h).fill(w), rr = new Int32Array(h), clean = () => { rl.fill(w); rr.fill(0); };
+    S.mark = (x0, y0, x1, y1) => { grow(S.d, x0, y0, x1, y1); grow(S.all, x0, y0, x1, y1); for (let y = y0; y < y1; y++) { if (x0 < rl[y]) rl[y] = x0; if (x1 > rr[y]) rr[y] = x1; } };
     S.needColor = () => { if (!S.C) S.C = new Float32Array(n * 3); };
 
     /* ---- one dab ----
@@ -49,12 +51,14 @@ const RASTER = (() => {
       const co = Math.cos(o.ang) / r, si = Math.sin(o.ang) / r, ia = 1 / Math.max(.04, o.asp), cap = o.cap, fl = o.a, build = o.build, sup = o.sup, sq = !o.tip && sup < 1;
       let M = null, MN = 0, RGB = null; if (o.tip) { let i = 0; while (i < o.tip.length - 1 && o.tip[i].n > r * 2.2) i++; const m = o.tip[i]; M = m.a; MN = m.n; RGB = o.tipCol ? m.rgb : null; }
       const T = P && P.a, PK = P && P.k, L2 = P && P.lim2, G = o.g, gn = G && G.n, col = o.col, cr = col ? col[0] : 0, cg = col ? col[1] : 0, cb = col ? col[2] : 0;
-      const rough = o.rough, rn = o.rn, rs = o.rs; const flat = G ? 1 - G.depth : 1;
+      const rough = o.rough, rn = o.rn, rs = o.rs; const flat = G ? 1 - G.depth : 1, full = C ? 9 : (build ? cap : fl * cap) - 1e-4; let bx0 = w, bx1 = 0, by0 = h, by1 = 0;
       for (let y = y0; y < y1; y++) {
         const dy = y + .5 - cy, dx0 = x0 + .5 - cx; let u = dx0 * co + dy * si, v = (-dx0 * si + dy * co) * ia, i = y * w + x0;
         const dv = -si * ia; let gu = 0, gv = 0, dgu = 0, dgv = 0;
         if (G) { const gx = x0 - G.ox, gy = y - G.oy; gu = (gx * G.c + gy * G.sn) * G.s + 1048576; gv = (-gx * G.sn + gy * G.c) * G.s + 1048576; dgu = G.c * G.s; dgv = -G.sn * G.s; }
+        let lo = -1, hi = 0;
         for (let x = x0; x < x1; x++, i++, u += co, v += dv, gu += dgu, gv += dgv) {
+          if (A[i] >= full) continue; // already as strong as this dab can make it
           let t, mr = 0, mg = 0, mb = 0;
           if (M) {
             const fx = (u * .5 + .5) * MN - .5, fy = (v * .5 + .5) * MN - .5; if (fx <= -1 || fy <= -1 || fx >= MN || fy >= MN) continue;
@@ -81,11 +85,12 @@ const RASTER = (() => {
           const o0 = A[i]; let o1, k;
           if (build) { const c = cap * (t > 1 ? 1 : 1); if (o0 >= c) { if (!C) continue; o1 = o0; k = t * fl * .5; } else { o1 = o0 + (c - o0) * (t * fl); k = (o1 - o0) / o1; } }
           else { const a = t * fl * cap; if (a <= o0) { if (!C) continue; o1 = o0; k = 0; } else { o1 = a; k = (a - o0) / a; k = k < t * fl * .6 ? t * fl * .6 : k; } }
-          A[i] = o1;
+          A[i] = o1; if (lo < 0) lo = x; hi = x;
           if (C && k > 0) { const j = i * 3; if (RGB) { C[j] += (mr - C[j]) * k; C[j + 1] += (mg - C[j + 1]) * k; C[j + 2] += (mb - C[j + 2]) * k; } else { C[j] += (cr - C[j]) * k; C[j + 1] += (cg - C[j + 1]) * k; C[j + 2] += (cb - C[j + 2]) * k; } }
         }
+        if (lo >= 0) { if (lo < rl[y]) rl[y] = lo; if (hi >= rr[y]) rr[y] = hi + 1; if (lo < bx0) bx0 = lo; if (hi >= bx1) bx1 = hi + 1; if (y < by0) by0 = y; by1 = y + 1; }
       }
-      S.px += (x1 - x0) * (y1 - y0); S.dabs++; S.mark(x0, y0, x1, y1);
+      S.px += (x1 - x0) * (y1 - y0); S.dabs++; if (bx1 > bx0) { grow(S.d, bx0, by0, bx1, by1); grow(S.all, bx0, by0, bx1, by1); }
     };
 
     /* ---- the tail: the end of a live stroke is drawn, shown, and taken back before the next part arrives ---- */
@@ -108,7 +113,7 @@ const RASTER = (() => {
     S.composite = o => {
       const [x0, y0, x1, y1] = S.d; S.d = none(); if (x0 >= x1) return null;
       const { L, V, A, C } = S, E = o.edge, op = o.op, er = o.erase, B = BL[o.mode], behind = o.mode === 'behind', own = o.multi && C; let cr = o.col[0], cg = o.col[1], cb = o.col[2];
-      for (let y = y0; y < y1; y++) for (let i = y * w + x0, e = y * w + x1, j = i * 4; i < e; i++, j += 4) {
+      for (let y = y0; y < y1; y++) { const xs = Math.max(x0, rl[y]), xe = Math.min(x1, rr[y]); rl[y] = w; rr[y] = 0; for (let i = y * w + xs, e = y * w + xe, j = i * 4; i < e; i++, j += 4) {
         let a = A[i]; if (a <= .0015) { V[j] = L[j]; V[j + 1] = L[j + 1]; V[j + 2] = L[j + 2]; V[j + 3] = L[j + 3]; continue; }
         if (E) a = E[(a * 1023) | 0]; a *= op; const la = L[j + 3] / 255;
         if (er) { V[j] = L[j]; V[j + 1] = L[j + 1]; V[j + 2] = L[j + 2]; V[j + 3] = L[j + 3] * (1 - a); continue; }
@@ -116,16 +121,16 @@ const RASTER = (() => {
         if (behind) { const k = a * (1 - la), oa = la + k; if (oa > 0) { V[j] = (L[j] * la + cr * k) / oa; V[j + 1] = (L[j + 1] * la + cg * k) / oa; V[j + 2] = (L[j + 2] * la + cb * k) / oa; } V[j + 3] = oa * 255; continue; }
         let r = cr, g = cg, b = cb; if (B && la > 0) { r += (B(L[j], cr) - cr) * la; g += (B(L[j + 1], cg) - cg) * la; b += (B(L[j + 2], cb) - cb) * la; }
         const k = la * (1 - a), oa = a + k; V[j] = (r * a + L[j] * k) / oa; V[j + 1] = (g * a + L[j + 1] * k) / oa; V[j + 2] = (b * a + L[j + 2] * k) / oa; V[j + 3] = oa * 255;
-      }
+      } }
       return [x0, y0, x1, y1];
     };
     /* finish: the shown picture becomes the layer, the coverage is wiped where it was used */
     S.commit = () => {
-      const [x0, y0, x1, y1] = S.all; S.all = none(); S.d = none(); snap = null; if (x0 >= x1) return null;
+      const [x0, y0, x1, y1] = S.all; S.all = none(); S.d = none(); clean(); snap = null; if (x0 >= x1) return null;
       for (let y = y0; y < y1; y++) { S.L.set(S.V.subarray((y * w + x0) * 4, (y * w + x1) * 4), (y * w + x0) * 4); S.A.fill(0, y * w + x0, y * w + x1); if (S.C) S.C.fill(0, (y * w + x0) * 3, (y * w + x1) * 3); }
       S.wt = null; return [x0, y0, x1, y1];
     };
-    S.cancel = () => { const [x0, y0, x1, y1] = S.all; S.all = none(); S.d = none(); snap = null; if (x0 >= x1) return null; for (let y = y0; y < y1; y++) { S.V.set(S.L.subarray((y * w + x0) * 4, (y * w + x1) * 4), (y * w + x0) * 4); S.A.fill(0, y * w + x0, y * w + x1); if (S.C) S.C.fill(0, (y * w + x0) * 3, (y * w + x1) * 3); } S.wt = null; return [x0, y0, x1, y1]; };
+    S.cancel = () => { const [x0, y0, x1, y1] = S.all; S.all = none(); S.d = none(); clean(); snap = null; if (x0 >= x1) return null; for (let y = y0; y < y1; y++) { S.V.set(S.L.subarray((y * w + x0) * 4, (y * w + x1) * 4), (y * w + x0) * 4); S.A.fill(0, y * w + x0, y * w + x1); if (S.C) S.C.fill(0, (y * w + x0) * 3, (y * w + x1) * 3); } S.wt = null; return [x0, y0, x1, y1]; };
 
     /* average colour of the layer under a circle (12 samples): what a wet brush picks up */
     S.pick = (cx, cy, r) => { let R = 0, G = 0, B = 0, a = 0; for (let k = 0; k < 13; k++) { const q = k ? .3 + (k % 2) * .5 : 0, t = k * 2.399, x = (cx + Math.cos(t) * r * q) | 0, y = (cy + Math.sin(t) * r * q) | 0; if (x < 0 || y < 0 || x >= w || y >= h) continue; const j = (y * w + x) * 4, al = S.L[j + 3]; R += S.L[j] * al; G += S.L[j + 1] * al; B += S.L[j + 2] * al; a += al; } return a ? [R / a, G / a, B / a, a / 13 / 255] : null; };

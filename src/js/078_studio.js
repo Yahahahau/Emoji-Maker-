@@ -40,7 +40,7 @@ const STUDIO = (() => {
   /* ================= settings ================= */
   const F = B.F, lab = k => T('bf.' + k);
   const sl = (k, b, x = {}) => SL.html(Object.assign({ label: x.label || lab(k), attrs: `data-bf="${k}"`, value: b[k], min: F[k][1], max: F[k][2], step: F[k][3], unit: F[k][4], def: (B.base(b.id) || B.DEF)[k], compact: true, hideMinMax: true }, x));
-  const seg = (k, b, vals, lbl = v => T(`bv.${k}.${v}`)) => `<span class="lbl2">${esc(lab(k))}</span><div class="seg full bSeg">${vals.map(v => `<button class="${b[k] === v ? 'on' : ''}" aria-pressed="${b[k] === v}" data-bs="${k}" data-v="${v}">${esc(lbl(v))}</button>`).join('')}</div>`;
+  const seg = (k, b, vals, lbl = v => T(`bv.${k}.${v}`)) => `<span class="lbl2">${esc(lab(k))}</span><div class="${vals.length > 3 ? 'bModes' : 'seg full bSeg'}">${vals.map(v => `<button class="${b[k] === v ? 'on' : ''}" aria-pressed="${b[k] === v}" data-bs="${k}" data-v="${v}">${esc(lbl(v))}</button>`).join('')}</div>`;
   const tog = (k, b, d) => `<label class="toggle sm"><span>${esc(lab(k))}${d ? `<br><span class="note">${esc(T('bd.' + k))}</span>` : ''}</span><input type="checkbox" data-bt="${k}" ${b[k] ? 'checked' : ''}></label>`;
   const picker = (as, b) => { const k = as, ids = [...(as === 'grain' ? ['none', ...TIPS.GRAINS] : TIPS.LIST), ...B.customs(as)]; return `<div class="bPick">${ids.map(id => `<button class="${b[k] === id ? 'on' : ''}" aria-pressed="${b[k] === id}" data-bp="${k}" data-v="${id}" aria-label="${esc(/^x/.test(id) ? T('br.custom') : T('bt.' + id))}" data-tip="${esc(/^x/.test(id) ? T('br.custom') : T('bt.' + id))}">${id === 'none' ? icon('x') : `<img alt="" src="${TIPS.thumb(id, as)}" class="${as}">`}</button>`).join('')}<button data-bimg="${as}" aria-label="${esc(T('br.addImg'))}" data-tip="${esc(T('br.addImg'))}">${icon('image')}</button>${as === 'tip' ? `<button data-bsel aria-label="${esc(T('br.fromSel'))}" data-tip="${esc(T('br.fromSel'))}">${icon('shapes')}</button>` : ''}</div>`; };
   const adv = (id, html) => `<details class="ppAdv" data-badv="${id}" ${open['a' + id] ? 'open' : ''}><summary>${icon('sliders')}<span>${esc(T('br.more'))}</span>${icon('chev', 'chev')}</summary>${html}</details>`;
@@ -79,6 +79,7 @@ const STUDIO = (() => {
   }
 
   /* ---- the pad: shows the brush, and is itself a small canvas to try it on ---- */
+  let padRO = null; // the panel can still be opening when the pad is made: draw once it has a size
   const pad = { S: null, used: false, proc: null, paint: null, raf: 0, v: null };
   function wavePad() { const cv = el('bPad'), b = cur(); if (!cv || !b) return; const r = cv.getBoundingClientRect(); if (r.width < 10) return; pad.used = false; const s = PREVIEW.draw(cv, b, { w: r.width, h: r.height, color: showColor(b), scale: 1 }); pad.S = s.mode ? null : s; if (pad.S) pad.S.commit(); }
   const showColor = b => { if (b.erase || b.eng === 's') return ink(); return B.S.color; };
@@ -95,7 +96,7 @@ const STUDIO = (() => {
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   }
   const padV = { list: [], cv: null };
-  function mounted(body) { const cv = el('bPad'); if (!cv) return; SL.refresh(body); padEvents(cv); padV.list = []; requestAnimationFrame(wavePad); }
+  function mounted(body) { const cv = el('bPad'); if (!cv) return; SL.refresh(body); padEvents(cv); padV.list = []; if (padRO) padRO.disconnect(); padRO = new ResizeObserver(() => { if (!pad.used || Math.abs(cv.clientWidth * Math.min(2, devicePixelRatio || 1) - cv.width) > 40) wavePad(); }); padRO.observe(cv); }
 
   /* ================= bar over the artboard ================= */
   function barHTML() {

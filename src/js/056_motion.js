@@ -59,6 +59,7 @@ const MOTION = (() => {
     const mo = new MutationObserver(ms => { if (ms.some(m => !(m.target.classList && (m.target.classList.contains('ind') || m.target.classList.contains('rplL'))))) scan(); });
     ['library', 'inspector', 'modalBox', 'penPop', 'mNav', 'toolDock'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
     addEventListener('resize', () => { last.clear(); scan(); }); scan();
+    let t = 0; const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(scan, 90); }); ['library', 'inspector'].forEach(id => { const el = document.getElementById(id); if (el) ro.observe(el); }); // a side panel opening changes the width of its tabs
   }
 
   /* ---- list rows ---- */

@@ -8,7 +8,7 @@
 /* ---- bar over the artboard ---- */
 #brushBar{left:50%;top:var(--s3);transform:translate(-50%,-14px) scale(.96);opacity:0;pointer-events:none;visibility:hidden;transition:opacity var(--t2),transform var(--t2) var(--ease),visibility 0s var(--t2);align-items:center;gap:var(--s2) var(--s3);padding:6px;width:max-content;max-width:calc(100% - 24px);z-index:5}
 #brushBar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition-delay:0s}
-.brushing #modeBar,.brushing #starter{display:none!important}
+.brushing .edgeBtn,.brushing #modeBar,.brushing #starter{display:none!important}
 .bbA,.bbB{display:flex;align-items:center;gap:4px;min-width:0}
 .bbB{gap:var(--s4);padding:0 var(--s2) 0 var(--s1)}
 .bbB .sld{width:128px;flex:1 1 128px}
@@ -58,7 +58,7 @@
 .bHead small{color:var(--ink3);font-size:var(--fs1)}
 .bHead .icon.full{color:var(--sun)}
 .bStudio>.bRow{padding-bottom:var(--s2)}
-.bStudio>.bRow .btn{flex:1}
+.bStudio>.bRow .btn{flex:1 1 auto;padding:0 10px;min-width:0}
 .bCol{display:flex;flex-direction:column;gap:6px}
 .bSeg button{padding:0 4px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bPick{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}

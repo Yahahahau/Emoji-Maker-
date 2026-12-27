@@ -198,6 +198,7 @@ const IO = (() => {
 
   /* ---- project data ---- */
   function projectData(name) {
+    if (PAINT.live().length) PAINT.persist(); // the save names its pictures, so they have to be on disk too
     const assets = {};
     DOC.walk(it => { if (it.kind === 'asset' && it.ref.startsWith('up-')) assets[it.ref] = AS.get(it.ref); });
     return { app: 'svg-emoji-maker', version: 3, name: name || current.name || 'emoji', size: [DOC.W, DOC.H], items: DOC.items, assets, saved: new Date().toISOString() };

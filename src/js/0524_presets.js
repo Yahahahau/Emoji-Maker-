@@ -44,7 +44,7 @@ const BRUSH = (() => {
     ['softround', 'ink', 'Soft Round', 'แปรงกลมขอบนุ่ม', { size: 44, hard: 0, sp: 6, flow: 34, op_p: 60 }],
     ['drybrushpen', 'ink', 'Dry Ink Brush', 'พู่กันหมึกแห้ง', { size: 26, hard: 88, sp: 3, size_p: 85, pMin: 6, grain: 'streak', gMode: 'brush', gMove: 96, gScale: 120, gDepth: 96, gCon: 88, grain_p: 62, grain_v: -40, rough: 14, tIn: 12, tOut: 26, stream: 28, simP: true }],
 
-    ['paint', 'paint', 'Standard Paint', 'แปรงทาสี', { size: 38, hard: 58, sp: 6, flow: 62, size_p: 45, op_p: 25, grain: 'canvas', gScale: 150, gDepth: 46, gCon: 34, mPull: 25, smooth: 80 }],
+    ['paint', 'paint', 'Standard Paint', 'แปรงทาสี', { size: 38, hard: 58, sp: 4, flow: 62, size_p: 45, op_p: 25, grain: 'canvas', gScale: 150, gDepth: 46, gCon: 34, mPull: 25, smooth: 80 }],
     ['flat', 'paint', 'Flat Brush', 'แปรงแบน', { size: 46, tip: 'square', asp: 26, hard: 88, rotBy: 'dir', ang: 90, sp: 4, flow: 80, grain: 'streak', gMode: 'brush', gMove: 92, gScale: 150, gDepth: 42, gCon: 45, op_p: 30, mPull: 18, corner: 20 }],
     ['roundpaint', 'paint', 'Round Paint', 'พู่กันกลม', { size: 34, tip: 'bristle', bN: 58, bW: 62, bSplit: 34, bVar: 10, sp: 5, size_p: 62, pMin: 18, flow: 74, mPull: 20, tIn: 8, tOut: 18, simP: true }],
     ['textured', 'paint', 'Textured Paint', 'สีเนื้อหยาบ', { size: 52, tip: 'sponge', sp: 9, rotBy: 'random', flow: 58, grain: 'canvas', gScale: 190, gDepth: 62, gCon: 62, op_p: 35, cL: 8, sizeJ: 16 }],

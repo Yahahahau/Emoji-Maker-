@@ -21,6 +21,8 @@ TARGETS = {
                 noto_first='💌💘💝💖💗💓💞💕💟❣💔❤🩷🧡💛💚💙🩵💜🤎🖤🩶🤍💋💯💢💥💫💦💨💬💭💤👑🎩🎓🧢🎀🌸🌺🌹🌼🌻✨⭐🌟🔥🍀🎈🎉🎊🌈',  # emotion marks and things worn on a face: always the Noto drawing
                 skip=r'button|arrow|keycap|sign$|input |^no |control|baggage|prohibited|litter|potable|^ATM|room$|^(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|Ophiuchus)$',  # signage, not emoji parts
                 minify=True, pack=True, no_network=True,
+                pack_text=True,  # interface texts (both languages) travel with the asset data instead of as code
+                round_paths=True,  # shorter coordinates (tools/round_paths.mjs), except the drawings listed in data/round_keep.json where it would show
                 limit=1_500_000, forbidden=r'\b(localStorage|sessionStorage|indexedDB)\b|\bfetch\(|XMLHttpRequest'),
 }
 
@@ -32,6 +34,22 @@ def minify(code):
   r = subprocess.run([terser, '--compress', 'passes=2', '--mangle', '--ecma', '2020', '--comments', 'false'], input=code.encode(), capture_output=True)
   if r.returncode: sys.exit(r.stderr.decode()[:2000])
   return r.stdout.decode()
+
+def texts():
+  # every dictionary file is a plain list of I18N.add(language, {key: text}) calls: collect them in order
+  src = '\n'.join(open(f).read() for f in DICTS())
+  run = 'const D={},I18N={add(l,o){D[l]=Object.assign(D[l]||{},o)}};' + src + ';process.stdout.write(JSON.stringify(D))'
+  r = subprocess.run(['node', '-'], input=run.encode(), capture_output=True)
+  if r.returncode: sys.exit(r.stderr.decode()[:2000])
+  return json.loads(r.stdout)
+DICTS = lambda: sorted(glob.glob('src/js/004_z*.js'))
+
+def shorter(items):
+  if not os.path.exists('node_modules/svgo'): sys.exit('round_paths needs svgo: run `npm install` first')
+  keep = set(json.load(open('data/round_keep.json')))
+  r = subprocess.run(['node', 'tools/round_paths.mjs'], input=json.dumps({x[0]: x[1:3] for x in items if x[0] not in keep}).encode(), capture_output=True)
+  if r.returncode: sys.exit(r.stderr.decode()[:2000])
+  new = json.loads(r.stdout); return [[x[0], x[1], new.get(x[0], x[2]), *x[3:]] for x in items]
 
 def squeeze(data):
   # zopfli writes ordinary gzip, about 4% smaller (pip install zopfli); plain gzip works too
@@ -57,7 +75,9 @@ def build(name):
   for f in sorted(glob.glob('data/chunk_*.json')):
     k = os.path.basename(f)[6:-5]
     if cats and k not in cats: continue
-    blocks['chunk-' + k] = j([x for x in json.load(open(f)) if x[0] in ids])
+    items = [x for x in json.load(open(f)) if x[0] in ids]
+    blocks['chunk-' + k] = j(shorter(items) if t.get('round_paths') and items else items)
+  if t.get('pack_text'): blocks['texts'] = j(texts())
   blocks['icon-set'] = j(json.load(open('data/icons.json')))
   blocks['units'] = j({k: v for k, v in json.load(open('data/units.json')).items() if k in ids})
   if t['dedup'] and os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1': blocks['dedup-data'] = j(json.load(open('data/dedup.json')))
@@ -67,7 +87,7 @@ def build(name):
     # after another. Nothing else is hidden: app code stays readable JS.
     head = json.dumps([[k, len(v.encode('utf-16-le')) // 2] for k, v in blocks.items()], separators=(',', ':'))  # lengths as JavaScript counts them
     payload = base64.b64encode(squeeze((head + '\n' + ''.join(blocks.values())).encode())).decode()
-    data = ('<!-- Asset library data below is gzip+base64 compressed to keep the file small (decoded in-page with DecompressionStream). '
+    data = ('<!-- Asset library data and interface texts below are gzip+base64 compressed to keep the file small (decoded in-page with DecompressionStream). '
             'Full readable source: https://github.com/Yahahahau/Emoji-Maker- -->\n'
             '<script type="application/octet-stream" id="asset-pack" data-encoding="gzip+base64">' + payload + '</script>\n')
   else:
@@ -84,7 +104,7 @@ def build(name):
     old = 'ot=function(n){var i=new u.XMLHttpRequest;'
     assert old in vendor, 'paper.js changed: update the no_network patch'
     vendor = vendor.replace(old, 'ot=function(n){n.onError&&n.onError("network requests are disabled in this build");return null;var i;')
-  js = vendor + '\n' + open(f"src/platform/{t['platform']}.js").read() + '\n' + '\n'.join(open(f).read() for f in sorted(glob.glob('src/js/*.js')))
+  js = vendor + '\n' + open(f"src/platform/{t['platform']}.js").read() + '\n' + '\n'.join("{const D=JSON.parse(window.ASSET_PACK.get('texts'));for(const l in D)I18N.add(l,D[l]);}" if t.get('pack_text') and f == DICTS()[0] else open(f).read() for f in sorted(glob.glob('src/js/*.js')) if not (t.get('pack_text') and f in DICTS()[1:]))
   js = js.replace("const BUILD_TARGET = 'main';", f"const BUILD_TARGET = '{name}';")
   if t['platform'] == 'sekai':
     # the host sizes the frame; --fh / --fw are measured in src/platform/sekai.js

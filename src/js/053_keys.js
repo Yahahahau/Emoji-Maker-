@@ -26,7 +26,7 @@ const KEYS = (() => {
   addEventListener('keydown', e => { const t = (e.target.tagName || '').toLowerCase(); if (e.metaKey || e.ctrlKey || e.altKey || (t !== 'input' && t !== 'textarea' && e.key !== 'Unidentified')) seen(); }, true);
 
   const GROUPS = () => [
-    ['keys.g.tools', [['tool.select', 'V'], ['tool.brush', 'B'], ['tool.erase', 'X'], ['tool.smudge', 'U'], ['keys.brushSize', '[|]'], ['tool.pen', 'P'], ['tool.shape', 'S'], ['tool.hand', 'H'], ['dice.go', 'R']]],
+    ['keys.g.tools', [['tool.select', 'V'], ['keys.brushes', 'B|X|U'], ['keys.brushSize', '[|]'], ['tool.pen', 'P'], ['tool.shape', 'S'], ['tool.hand', 'H'], ['dice.go', 'R']]],
     ['keys.g.edit', [['top.undo', 'Ctrl Z'], ['top.redo', 'Ctrl Shift Z'], ['act.copy', 'Ctrl C'], ['keys.cut', 'Ctrl X'], ['act.paste', 'Ctrl V'], ['act.dup', 'Ctrl D'], ['act.delete', 'Del'], ['act.selectAll', 'Ctrl A']]],
     ['keys.g.arrange', [['act.group', 'Ctrl G'], ['act.ungroup', 'Ctrl Shift G'], ['act.merge', 'Ctrl E'], ['ar.fwd', ']'], ['ar.back', '['], ['ar.top', 'Shift ]'], ['ar.bottom', 'Shift ['], ['act.flipH', 'Shift H'], ['act.flipV', 'Shift V']]],
     ['keys.g.move', [['keys.nudge', 'Left|Right|Up|Down'], ['keys.nudge10', 'Shift Left|Right|Up|Down'], ['keys.noSnap', 'Alt drag'], ['keys.deep', 'Ctrl click'], ['keys.enter', 'dbl']]],

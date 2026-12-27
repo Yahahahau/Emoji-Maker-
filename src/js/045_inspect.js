@@ -15,7 +15,9 @@ const INSPECT = (() => {
   // returns {svg (Element), notes:[{lvl,key,p}]} — parsing + security cleaning + CSS inlining
   function parse(text) {
     const notes = [];
-    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    let doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    // drawing programs leave attributes of their own (i:extraneous="self") whose prefix is not declared: not valid XML, so drop them and read again
+    if (doc.querySelector('parsererror')) doc = new DOMParser().parseFromString(text.replace(/\s(?!xml|xlink)[a-z][\w-]*:[\w-]+\s*=\s*("[^"]*"|'[^']*')/gi, ''), 'image/svg+xml');
     const svg = doc.documentElement;
     if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) { const e = new Error(T('ins.err.parse')); e.code = 'parse'; throw e; }
     // security: report each removal

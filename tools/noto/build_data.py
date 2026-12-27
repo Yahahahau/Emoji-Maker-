@@ -96,7 +96,8 @@ chunks = collections.defaultdict(list)
 for e in index: vb, s = svg[e[0]]; chunks[e[6].split(',')[0]].append([e[0], vb, s])
 for f in os.listdir('data'):
   if f.startswith('chunk_'): os.remove('data/' + f)
-dump = lambda o, f: open(f, 'w').write(json.dumps(o, ensure_ascii=False, separators=(',', ':')))
+# attributes a drawing program left behind (i:extraneous) have no declared prefix and make exported files unreadable
+dump = lambda o, f: open(f, 'w').write(re.sub(r' i:[\w-]+=\\"[^"\\]*\\"', '', json.dumps(o, ensure_ascii=False, separators=(',', ':'))))
 for c, l in chunks.items(): dump(l, f'data/chunk_{c}.json')
 dump(dict(cats=cats, index=index), 'data/index.json'); dump(units, 'data/units.json')
 assert set(units) <= newpos

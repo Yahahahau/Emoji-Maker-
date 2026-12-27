@@ -34,6 +34,9 @@ Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only on
 - Not tested on real iPad / Apple Pencil / phones; tested in desktop Chrome with emulated touch and pen.
 - Asset credits and licenses are in the in-app Credits dialog.
 
+## 3.0 brushes
+49 brushes, paint layers next to vector shapes, Brush Studio, own brushes. How it works, numbers and limits: [docs/BRUSH_ENGINE.md](docs/BRUSH_ENGINE.md).
+
 ## 2.0 interface
 
 | File | What it does |

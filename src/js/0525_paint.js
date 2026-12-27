@@ -34,7 +34,7 @@ const PAINT = (() => {
   let db = null; const dbReady = new Promise(ok => { try { if (!PLATFORM.idb) return ok(null); const q = PLATFORM.idb.open('svg-emoji-maker-paint', 1); q.onupgradeneeded = () => q.result.createObjectStore('px'); q.onsuccess = () => { db = q.result; db.onversionchange = () => { db.close(); db = null; }; ok(db); }; q.onerror = q.onblocked = () => ok(null); setTimeout(() => ok(null), 3000); } catch (e) { ok(null); } });
   const tx = (m, f) => new Promise((ok, no) => { if (!db) return ok(undefined); try { const t = db.transaction('px', m), q = f(t.objectStore('px')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); } catch (e) { no(e); } });
   const kept = new Set();
-  async function persist() { await dbReady; const l = new Set(); DOC.walk(i => { if (i.kind === 'paint') l.add(i.v); }); if (!l.size) return true; if (!db) { if (!persist.told) { persist.told = true; U.toast(T('pt.noStore'), 6000); } return false; } for (const v of l) if (!kept.has(v) && VER.has(v)) { const V = VER.get(v), b = await blobOf(v); if (!b) continue; try { await tx('readwrite', s => s.put({ w: V.w, h: V.h, png: b }, v)); kept.add(v); } catch (e) { SAFE.report(e, 'paint-save'); return false; } } return true; }
+  async function persist() { await dbReady; const l = new Set(); DOC.walk(i => { if (i.kind === 'paint') l.add(i.v); }); if (!l.size) return true; if (!db) { if (PLATFORM.persistent && !persist.told) { persist.told = true; U.toast(T('pt.noStore'), 6000); } return false; } for (const v of l) if (!kept.has(v) && VER.has(v)) { const V = VER.get(v), b = await blobOf(v); if (!b) continue; try { await tx('readwrite', s => s.put({ w: V.w, h: V.h, png: b }, v)); kept.add(v); } catch (e) { SAFE.report(e, 'paint-save'); return false; } } return true; }
   const persistSoon = U.debounce(persist, 500);
   // versions a loaded document mentions: known ones stay, others are read from the file or the database
   function need(v, w, h, png) { if (VER.has(v)) return; const V = { w, h, tiles: null, url: null }; VER.set(v, V); V.wait = (async () => { try { if (png) V.tiles = await fromPNG(png, w, h); else { await dbReady; const r = await tx('readonly', s => s.get(v)); if (r) { kept.add(v); V.blob = r.png instanceof Blob ? r.png : new Blob([r.png], { type: 'image/png' }); V.tiles = await fromPNG(V.blob, w, h); } } } catch (e) { } if (!V.tiles) { V.tiles = new Array(Math.ceil(w / TS) * Math.ceil(h / TS)).fill(null); V.lost = true; if (!need.told) { need.told = true; setTimeout(() => U.toast(T('pt.lost'), 6000), 900); } } V.wait = null; url(v); LOD.stale(); if (ses && ses.v === v) reload(); })(); }
@@ -46,8 +46,10 @@ const PAINT = (() => {
   // drop pictures nothing can reach any more (undo steps, backups, saved projects)
   function refs(o, set) { const s = typeof o === 'string' ? o : JSON.stringify(o || ''); for (const m of s.matchAll(/"v":"(p[\w-]+)"/g)) set.add(m[1]); return set; }
   function keepAlive() { const s = new Set(DOC.pictureRefs()); if (!db) { [SAFE.list(), IO.projectList()].forEach(x => refs(x, s)); } if (ses) s.add(ses.v); if (cur && cur.v) s.add(cur.v); return s; }
-  const tidy = U.debounce(() => { const s = keepAlive(); VER.forEach((V, id) => { if (s.has(id) || V.wait || V.job || !kept.has(id) && !db && 0) return; if (V.url) URL.revokeObjectURL(V.url); VER.delete(id); }); }, 1500);
-  async function sweepDB() { await dbReady; if (!db) return; const s = new Set(DOC.pictureRefs()); [SAFE.list(), IO.projectList(), U.store.get('em.autosave', null), DB.get('autosave', null)].forEach(x => refs(x, s)); try { const keys = await tx('readonly', q => q.getAllKeys()); for (const k of keys || []) if (!s.has(k)) await tx('readwrite', q => q.delete(k)); } catch (e) { } }
+  const saved = s => { [SAFE.list(), IO.projectList(), U.store.get('em.autosave', null), DB.get('autosave', null)].forEach(x => refs(x, s)); return s; };
+  const tidy = U.debounce(() => { if (db && kept.size > 6) { const n = new Set(); DOC.walk(i => { if (i.kind === 'paint') n.add(i.v); }); saved(n); kept.forEach(k => { if (!n.has(k)) { kept.delete(k); tx('readwrite', q => q.delete(k)).catch(() => { }); } }); } // on disk: only what is open or saved, not every undo step
+    const s = keepAlive(); VER.forEach((V, id) => { if (s.has(id) || V.wait || V.job || !kept.has(id) && !db && 0) return; if (V.url) URL.revokeObjectURL(V.url); VER.delete(id); }); }, 1500);
+  async function sweepDB() { await dbReady; if (!db) return; const s = saved(new Set(DOC.pictureRefs())); try { const keys = await tx('readonly', q => q.getAllKeys()); for (const k of keys || []) if (!s.has(k) && !VER.has(k)) await tx('readwrite', q => q.delete(k)); } catch (e) { } }
   // memory held by the undo steps, counted per tile
   function heavy(list) { const s = new Set(); let n = 0; list.forEach(l => l.forEach(v => { const V = VER.get(v); if (V && V.tiles) V.tiles.forEach(t => { if (t && !s.has(t)) { s.add(t); n += t.length; } }); })); heavy.bytes = n; return n > (coarse ? 9e7 : 2.2e8); }
 
@@ -168,11 +170,11 @@ const PAINT = (() => {
   const schedule = () => { if (!raf) raf = requestAnimationFrame(frame); };
   function frame() {
     raf = 0; if (!cur) return; const c = cur, t = performance.now();
-    if (c.kind !== 'r') { preview(c); if (stage) stats.frames++; return; }
+    if (c.kind !== 'r') { preview(c); const ms = performance.now() - t; stats.frames++; stats.ms += ms; stats.max = Math.max(stats.max, ms); if (c.at) { stats.lat += performance.now() - c.at; stats.latN++; c.at = 0; } return; }
     const S = ses && ses.S; if (!S) return cancel(); S.dropTail();
     if (c.B.air && c.proc.pts.length && t - c.lastT > 50 && c.B.eng === 'r') { c.air += c.B.air / 100 * Math.min(40, t - (c.airT || t)) / 16; const n = Math.min(4, c.air | 0); if (n) { c.air -= n; c.paint.still(c.proc.pts[c.proc.pts.length - 1], n); } } c.airT = t;
-    const done = c.paint.paint(c.proc.pts, t + (coarse ? 8 : 10)); if (done) c.paint.tail(c.proc.pts, c.proc.lead(c.pred)); else stats.slow++;
-    paintOut(c, S); const ms = performance.now() - t; stats.frames++; stats.ms += ms; if (ms > stats.max) stats.max = ms; if (c.at) { const l = performance.now() - c.at; if (l >= 0 && l < 500) { stats.lat += l; stats.latN++; } c.at = 0; }
+    const done = c.paint.paint(c.proc.pts, t + (coarse ? 8 : 10)); if (!done) stats.slow++; else if (!(c.avg > 12)) c.paint.tail(c.proc.pts, c.proc.lead(c.pred)); // under load the look-ahead goes first; what is kept never changes
+    paintOut(c, S); const ms = performance.now() - t; c.avg = c.avg ? c.avg * .8 + ms * .2 : ms; stats.frames++; stats.ms += ms; if (ms > stats.max) stats.max = ms; if (c.at) { const l = performance.now() - c.at; if (l >= 0 && l < 500) { stats.lat += l; stats.latN++; } c.at = 0; }
     if (!done || c.B.air) schedule();
   }
   function paintOut(c, S) { let r; if (c.B.eng === 's') { r = S.d[0] < S.d[2] ? S.d.slice() : null; S.d = [S.w, S.h, 0, 0]; } else r = S.composite({ op: c.B.op / 100, mode: c.B.blend, erase: c.B.erase, col: c.paint.base, multi: c.paint.multi, edge: c.edge }); if (r) show(r); return r; }
@@ -190,7 +192,7 @@ const PAINT = (() => {
     const pts = c.proc.pts.concat(c.proc.lead(null)); if (!pts.length) return; const Bn = c.B, D = STROKE.Dyn(Bn, c.proc.pen), m = Bn.pMin / 100, nib = Bn.asp < 99, a = Bn.ang * Math.PI / 180; const F = v => v.toFixed(1); let d = '';
     const Lin = Bn.tIn / 100 * 7 * Math.max(4, Bn.size); const wd = q => { let f = D.f('size', q, .5); if (f < 1) f = m + (1 - m) * f; return Bn.size * f * (Lin ? Math.min(1, .1 + q.s / Lin) : 1) / 2; };
     if (!c.pv) { c.view.innerHTML = `<g opacity="${c.kind === 'ev' ? .55 : Bn.op / 100}"></g>`; c.pv = { g: c.view.firstChild, i: 0, el: null }; }
-    const pv = c.pv, step = Math.max(1, Math.floor(1)); void step;
+    const pv = c.pv;
     // settled pieces stay as they are; only the last piece is rebuilt
     const chunk = (i0, i1) => { let s = ''; for (let i = Math.max(1, i0); i < i1; i++) { const p = pts[i - 1], q = pts[i], w0 = wd(p), w1 = wd(q); if (nib) { const X = Math.cos(a), Y = Math.sin(a); s += `M${F(p.x - X * w0)} ${F(p.y - Y * w0)}L${F(p.x + X * w0)} ${F(p.y + Y * w0)}L${F(q.x + X * w1)} ${F(q.y + Y * w1)}L${F(q.x - X * w1)} ${F(q.y - Y * w1)}Z`; } else { const L = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / L, ny = (q.x - p.x) / L; s += `M${F(p.x + nx * w0)} ${F(p.y + ny * w0)}L${F(q.x + nx * w1)} ${F(q.y + ny * w1)}L${F(q.x - nx * w1)} ${F(q.y - ny * w1)}L${F(p.x - nx * w0)} ${F(p.y - ny * w0)}Z` + (w1 > .4 * c.u ? `M${F(q.x - w1)} ${F(q.y)}a${F(w1)} ${F(w1)} 0 1 1 ${F(2 * w1)} 0a${F(w1)} ${F(w1)} 0 1 1 ${F(-2 * w1)} 0Z` : ''); } } return s; };
     const mk = () => { const e = document.createElementNS(NS, 'path'); e.setAttribute('fill', c.kind === 'ev' ? '#ff5fa2' : c.color); pv.g.appendChild(e); return e; }; const settled = c.proc.pts.length;

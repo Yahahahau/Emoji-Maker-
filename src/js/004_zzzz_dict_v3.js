@@ -10,6 +10,7 @@ nav.brushes|Brushes|พู่กัน
 nav.studio|Settings|ปรับพู่กัน
 sec.paint|Painting|ระบายสี
 sec.erased|Erased parts|ส่วนที่ลบไว้
+keys.brushes|Brush, eraser, smudge|พู่กัน ยางลบ เกลี่ยสี
 keys.brushSize|Brush size|ขนาดพู่กัน`);
   add('br.', `
 title|Brushes|พู่กัน
