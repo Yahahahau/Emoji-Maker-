@@ -64,6 +64,10 @@ The version before the redesign is on the branch `backup/v1-before-redesign`.
 | `src/js/075_starter.js` | The 12 presets and the random face, built only from the parts above |
 | `tools/noto/` | `extract.py` → `opt.mjs parts` → `dedupe.py` → `units.py` → `build_data.py`, then `tools/dedup_build.py`. Work folder: `NOTO_WORK` (default `/tmp/noto`) with the official SVGs in `svg/` and emojibase in `eb/` |
 
+### Interface icons (2.4)
+
+`data/icons.json`, made by `tools/icons_build.py`: 75 from [Solar Icons, Bold Duotone](https://www.svgrepo.com/collection/solar-bold-duotone-icons/) by 480 Design (CC BY 4.0) and 23 drawn for this app in the same style. Keep to this one collection; draw what it lacks in `OWN`. Icons from [SVG Repo](https://www.svgrepo.com).
+
 ### Why the Sekai build is not an iframe
 
 Sekai's upload check refuses any HTML with an `<iframe>`, and its guide forbids loading game code from a CDN instead,

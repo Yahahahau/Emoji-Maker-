@@ -106,7 +106,7 @@ input:not([type]),input[type=text],input[type=search],input[type=number],input[t
 .tile:hover .fav,.tile .fav.on,.touch .tile .fav{opacity:1}
 .touch .tile .fav:not(.on){opacity:.35}
 .tile .fav.on{color:var(--sun)}
-.tile .fav.on .icon *{fill:currentColor}
+.tile .fav.on .icon *{opacity:1}
 .tile .src{position:absolute;left:5px;bottom:3px;font-size:8px;font-weight:700;color:var(--ink3);letter-spacing:.3px}
 .collList{display:flex;flex-direction:column;gap:var(--s2)}
 .coll{display:flex;align-items:center;gap:var(--s3);padding:var(--s2);border-radius:var(--r2);background:var(--surface2);border:0;text-align:left;width:100%;transition:background var(--t1)}

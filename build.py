@@ -58,6 +58,7 @@ def build(name):
     k = os.path.basename(f)[6:-5]
     if cats and k not in cats: continue
     blocks['chunk-' + k] = j([x for x in json.load(open(f)) if x[0] in ids])
+  blocks['icon-set'] = j(json.load(open('data/icons.json')))
   blocks['units'] = j({k: v for k, v in json.load(open('data/units.json')).items() if k in ids})
   if t['dedup'] and os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1': blocks['dedup-data'] = j(json.load(open('data/dedup.json')))
   if t.get('pack'):

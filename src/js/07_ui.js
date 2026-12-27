@@ -416,7 +416,7 @@ const UI = (() => {
   }
   function modeSeg(it) {
     const m = ED.mode, isG = it.kind === 'group';
-    const modes = [['free', 'transform', 'mode.free'], ['skew', 'skew', 'mode.skew'], ['warp', 'warp', 'mode.warp'], ['persp', 'perspective', 'mode.persp'], ['nodes', 'pen', 'mode.nodes']].filter(([k]) => !isG || k === 'free' || k === 'skew');
+    const modes = [['free', 'transform', 'mode.free'], ['skew', 'skew', 'mode.skew'], ['warp', 'warp', 'mode.warp'], ['persp', 'perspective', 'mode.persp'], ['nodes', 'nodes', 'mode.nodes']].filter(([k]) => !isG || k === 'free' || k === 'skew');
     return `<div class="seg" id="modeSeg">${modes.map(([k, i, n]) => `<button data-mode="${k}" class="${m === k ? 'on' : ''}" aria-label="${esc(T(n))}">${icon(i)}<span>${esc(T(k === 'persp' ? 'mode.perspS' : n))}</span></button>`).join('')}</div>`;
   }
   function crumbs(it) {
@@ -511,7 +511,7 @@ const UI = (() => {
       + (it.kind === 'group' ? '' : sec('filters', T('sec.filters'), 'filter', filtersHTML((it.style || {}).flt, false)))
       + sec('layer', T('sec.layer'), 'layers', `<div class="bRow even">${btn('top', 'front', T('ar.top'))}${btn('fwd', 'up', T('ar.fwd'))}${btn('back', 'down', T('ar.back'))}${btn('bottom', 'back', T('ar.bottom'))}</div>
         <div class="bRow">${btnL('lock', locked ? 'lock' : 'unlock', T(it.lock ? 'act.unlock' : 'act.lock'), it.lock ? 'on' : '')}${btnL('dup', 'copy', T('act.dup'))}
-        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : btnL('extract', 'split', T('act.extract')) + btnL('extractAll', 'layers', T('act.extractAll'))}${!isG ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
+        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : btnL('extract', 'split', T('act.extract')) + btnL('extractAll', 'splitAll', T('act.extractAll'))}${!isG ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
       + (it.ink && !it.geo ? sec('ink', T('sec.ink'), 'pen', inkHTML(it)) : '')
       + (isG ? '' : sec('paths', T('sec.paths'), 'pen', `<span class="lbl2">${esc(T('paths.smooth'))}</span><div class="seg full">${['low', 'medium', 'high'].map(k => `<button data-sp="${k}">${esc(T('pen.p.' + k))}</button>`).join('')}</div><span class="note">${esc(T('paths.smoothD'))}</span><div class="bRow">${btnL('modeNodes', 'pen', T(ED.mode === 'nodes' ? 'node.editing' : 'node.edit'), ED.mode === 'nodes' ? 'on' : '')}</div>${nodeOps}${ED.mode !== 'nodes' ? `<span class="note">${esc(T('node.note'))}</span>` : ''}`))
       + (isG ? '' : sec('advanced', T('sec.advanced'), 'wand', !canDef ? `<div class="note warn">${esc(T('adv.locked'))}</div>` : `
@@ -856,7 +856,7 @@ const UI = (() => {
   }
 
   /* ================= Contextual toolbars & menus ================= */
-  const MODES = [['free', 'transform', 'mode.free', 'T'], ['skew', 'skew', 'mode.skew', 'K'], ['warp', 'warp', 'mode.warp', 'W'], ['persp', 'perspective', 'mode.persp', 'E'], ['nodes', 'pen', 'mode.nodes', 'A']];
+  const MODES = [['free', 'transform', 'mode.free', 'T'], ['skew', 'skew', 'mode.skew', 'K'], ['warp', 'warp', 'mode.warp', 'W'], ['persp', 'perspective', 'mode.persp', 'E'], ['nodes', 'nodes', 'mode.nodes', 'A']];
   const deformable = () => DOC.sel.length === 1 && ED.canDeform(DOC.selected()[0]);
   const modeItems = () => [...MODES.map(([k, i, n, sc]) => ({ icon: i, label: T(n), k: sc, on: ED.mode === k, disabled: ['warp', 'persp', 'nodes'].includes(k) && !deformable(), run: () => ED.setMode(k) })), 'sep', { icon: 'pivot', label: T(ED.pivotEdit ? 'tr.pivotStop' : 'tr.pivotMove'), k: 'O', on: ED.pivotEdit, disabled: DOC.sel.length !== 1, run: () => act('pivotEdit') }];
   const alignItems = () => { const multi = DOC.sel.length > 1; return [{ head: T(multi ? 'al.headSel' : 'al.headCanvas') }, { grid: ALIGN.map(([k, i, n]) => ({ icon: i, label: T(n), run: () => AL.align(k, multi ? 'selection' : 'canvas') })) }, 'sep', { icon: 'target', label: T('al.center'), run: () => AL.place('mc', 0) }, ...(multi ? [{ icon: 'distH', label: T('al.distH'), run: () => AL.distribute('h') }, { icon: 'distV', label: T('al.distV'), run: () => AL.distribute('v') }, { icon: 'spaceH', label: T('al.spaceH'), run: () => AL.space('h', ui.gapX === '' ? null : +ui.gapX) }, { icon: 'spaceV', label: T('al.spaceV'), run: () => AL.space('v', ui.gapY === '' ? null : +ui.gapY) }] : []), { icon: 'sliders', label: T('al.more'), run: () => showInspector('props') }]; };
@@ -865,7 +865,7 @@ const UI = (() => {
   function moreItems() {
     const s = DOC.selected(), it = s[0], one = s.length === 1, isG = one && it.kind === 'group';
     return [{ icon: 'copy', label: T('act.copy'), k: 'Ctrl C', run: () => DOC.copy() }, { icon: 'paste', label: T('act.paste'), k: 'Ctrl V', disabled: !DOC.hasClip(), run: () => DOC.paste() }, 'sep',
-      one && !isG ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && !isG ? { icon: 'layers', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
+      one && !isG ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && !isG ? { icon: 'splitAll', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
       one && !isG ? { icon: 'search', label: T('ins.open'), run: () => inspectItem(it) } : null,
       isG ? { icon: 'ungroup', label: T('act.ungroup'), k: 'Ctrl Shift G', run: () => DOC.ungroup() } : null,
       isG && it.src ? { icon: 'reset', label: T('comp.restore'), run: () => EXT.restore(it) } : null,
@@ -887,7 +887,7 @@ const UI = (() => {
     menu({ x, y }, [{ icon: 'copy', label: T('act.dup'), k: 'Ctrl D', run: () => DOC.duplicate() }, { icon: 'copy', label: T('act.copy'), k: 'Ctrl C', run: () => DOC.copy() }, { icon: 'paste', label: T('act.paste'), k: 'Ctrl V', disabled: !DOC.hasClip(), run: () => DOC.paste() }, 'sep',
       ...arrangeItems(), 'sep', ...flipItems(), { icon: 'rotate', label: T('act.rot90'), run: () => AL.rotateBy(90) }, 'sep',
       ...modeItems().slice(1, 5), 'sep',
-      one && it.kind !== 'group' ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && it.kind !== 'group' ? { icon: 'layers', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
+      one && it.kind !== 'group' ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && it.kind !== 'group' ? { icon: 'splitAll', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
       one && it.kind === 'group' ? { icon: 'ungroup', label: T('act.ungroup'), run: () => DOC.ungroup() } : { icon: 'group', label: T('act.group'), run: () => DOC.group() },
       !one ? { icon: 'layers', label: T('act.merge'), run: () => EXT.merge() } : null,
       ED.multi ? { icon: 'select', label: T('act.multiOff'), on: true, run: () => act('multi') } : { icon: 'select', label: T('act.multiOn'), run: () => act('multi') },
