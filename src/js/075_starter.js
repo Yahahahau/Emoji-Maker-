@@ -1,54 +1,67 @@
 /* ===== Starter: templates, the face dice, and the tray shown on an empty artboard =====
-   Face parts keep their original position inside a 36×36 emoji, so any eyes fit any mouth. */
+   Face parts sit where FACE says they belong; worn things (crown, bow, sparkles) use its anchor points. */
 const STARTER = (() => {
   const { $, esc } = U;
-  const S = 390 / 36, OX = 256 - 195, OY = 256 - 195 + 14;
-  // [ref, colours?] for a face part · [ref, x, y, width, rotation?, colours?] for anything placed freely
-  const Y = '#ffcc4d', skin = c => ({ [Y]: c });
-  const B = 'part-base-5c7494af7e', CAT = 'part-base-94bba7af52';
-  const e = id => ['part-eyes-' + id], m = id => ['part-mouth-' + id], x = id => ['part-extra-' + id];
+  // one entry per piece: [ref, colours?] · worn things may bring their own spot: [ref, colours, [x, y, width, turn]] in face space
+  const base = (hex, c) => ['np-base-' + (hex || '1f600'), c ? FACE.skin(c) : {}];
+  const e = h => ['np-eyes-' + h], w = h => ['np-brows-' + h], m = h => ['np-mouth-' + h], ck = (h = '1f60a') => ['np-cheeks-' + h], x = id => ['np-' + id], on = (h, spot) => ['na-' + h, {}, spot];
   const TPL = [
-    ['cool', [[B], m('ca778a57ee'), x('e5caa6faa7')]],
-    ['cat', [[CAT], e('80e4cf9d0a'), m('4bf3c1df25'), ['tw-1f451', 256, 72, 150]]],
-    ['love', [[B, skin('#ff9ec7')], e('b813a78b0f'), m('e12f01d0f9'), ['tw-1f380', 408, 104, 130, 18]]],
-    ['star', [[B], e('3e9147db18'), m('cbd407fc13'), ['tw-2728', 420, 100, 120]]],
-    ['sad', [[B, skin('#8fd0ff')], e('4074f690dc'), m('38c6fd9bee')]],
-    ['angry', [[B, skin('#ff6a57')], e('1bee7834c5'), x('e9de33669e'), ['tw-1f4a2', 414, 104, 118]]],
-    ['cowboy', [[B], e('560bcb0b7d'), m('86784cd531'), ['part-extra-b5985ed7b0', 256, 96, 400]]],
-    ['dizzy', [[B, skin('#a5e26d')], e('fefe5bc637'), m('a918f2be37')]],
-    ['party', [[B, skin('#c5a3ff')], e('da360a79ed'), m('68066e754b'), ['tw-1f3a9', 330, 74, 170, 16]]],
-    ['nerd', [[B], x('fc4c5650e4'), m('c09391d933'), ['tw-1f393', 256, 78, 220]]],
-    ['sleepy', [[B, skin('#b9b4ff')], e('2b4394d0f2'), m('206bbe344f'), ['part-top-650847986c', 398, 96, 170]]],
-    ['flower', [[B, skin('#ffd9a0')], e('edd6dc97e2'), m('a89b4a11e1'), ['tw-1f338', 392, 112, 130]]]
+    ['cool', [base(), m('1f60f'), x('wear-1f60e')]],
+    ['cat', [base('1f63a'), m('1f63a'), e('1f63a'), on('1f451', [64, 11, 50])]],
+    ['love', [base('', '#ff9ec7'), ck(), m('1f60d'), e('1f60d'), on('1f380')]],
+    ['star', [base(), m('1f600'), e('1f929'), on('2728', [113, 13, 34])]],
+    ['sad', [base('', '#86cbff'), m('1f97a'), e('1f979'), w('1f629')]],
+    ['angry', [base('1f621'), m('1f625'), e('1f621'), on('1f4a2')]],
+    ['cowboy', [base(), m('1f601'), e('1f609'), x('wear-1f920')]],
+    ['dizzy', [base('1f922'), m('1f974'), e('1f635-200d-1f4ab')]],
+    ['party', [base('', '#d3a2f5'), ck('1f63d'), m('1f61b'), e('1f606'), x('extra-1f973-1'), x('wear-1f973')]],
+    ['nerd', [base(), m('1f642'), e('1f600'), x('wear-1f913'), on('1f393')]],
+    ['sleepy', [base('', '#a7a4ff'), m('1f634'), e('1f62a'), x('extra-1f634')]],
+    ['flower', [base('', '#ffe9a3'), ck(), m('263a'), e('1f604'), on('1f338')]]
   ];
   const has = ref => !!AS.get(ref);
   function build(parts) {
-    const out = [];
-    parts.forEach(p => {
-      const a = AS.get(p[0]); if (!a) return;
-      const vb = a.vb.split(/[\s,]+/).map(Number);
-      if (typeof p[1] === 'number') { const w = p[3], h = w * vb[3] / vb[2]; out.push(DOC.make({ ref: p[0], x: p[1], y: p[2], w, h, rot: p[4] || 0, colors: Object.assign({}, p[5]) })); }
-      else out.push(DOC.make({ ref: p[0], x: OX + (vb[0] + vb[2] / 2) * S, y: OY + (vb[1] + vb[3] / 2) * S, w: vb[2] * S, h: vb[3] * S, colors: Object.assign({}, p[1]) }));
+    const F = FACE.home(), out = [];
+    parts.forEach(([ref, colors, spot]) => {
+      const mt = AS.meta(ref); if (!mt || !AS.get(ref)) return;
+      const s = spot || (!mt.kind && FACE.WORN[mt.e]), b = mt.kind ? FACE.boxOf(ref) : s && FACE.wornBox(ref, s); if (!b) return;
+      const it = FACE.itemAt(ref, b, F, colors); FACE.BEHIND.has(ref) ? out.unshift(it) : out.push(it);
     });
+    // a tall hat must not leave the artboard: the whole set shrinks and moves together
+    const q = out.flatMap(i => TF.visualPoints(i)), lim = f => (g => Math[g](...q.map(p => p[f])));
+    const x0 = lim(0)('min'), x1 = lim(0)('max'), y0 = lim(1)('min'), y1 = lim(1)('max'), P = 14, k = Math.min(1, (DOC.W - 2 * P) / (x1 - x0), (DOC.H - 2 * P) / (y1 - y0));
+    const keep = (a, b, size) => a < P ? P - a : b > size - P ? size - P - b : 0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const dx = keep(cx + (x0 - cx) * k, cx + (x1 - cx) * k, DOC.W), dy = keep(cy + (y0 - cy) * k, cy + (y1 - cy) * k, DOC.H);
+    if (k < 1 || dx || dy) out.forEach(i => { i.x = cx + (i.x - cx) * k + dx; i.y = cy + (i.y - cy) * k + dy; i.w *= k; i.h *= k; });
     return out;
   }
   const preview = parts => `<svg viewBox="0 0 ${DOC.W} ${DOC.H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${build(parts).map(i => R.full(i, 'st')).join('')}</svg>`;
 
   /* ---- dice ---- */
-  const EYES = 'b68fff686f 95a9d8c472 454484d0bc da360a79ed 58cdb33fc7 560bcb0b7d edd6dc97e2 b813a78b0f 3e9147db18 58bfcfaa91 7a715481cb 3ef2d0fd69 63be75fba8 a88c5b9a00 a84977e0ba db99634bd0 5a7445f373 fefe5bc637 4e58560873 f6aa529f45 036b5931ec 4074f690dc af20691f3b 1bee7834c5 19434e1410 2b4394d0f2 678b599f06'.split(' ');
-  const MOUTH = 'ca778a57ee 467aec9528 a89b4a11e1 86784cd531 e12f01d0f9 6bc2644e35 22196fcbb8 68066e754b d83abbb053 948282f32c 3e5b7297f9 a918f2be37 206bbe344f c09391d933 c3763dc5d8 c0e693ed90 4045927489 38c6fd9bee 258b40342c 3023defe4f'.split(' ');
-  const SKIN = [Y, Y, Y, '#ff9ec7', '#8fd0ff', '#a5e26d', '#c5a3ff', '#ff9a5c', '#ff7d7d', '#7fe0cf', '#ffe48a', '#d9dce6'];
-  const TOPS = [['tw-1f451', 256, 72, 160], ['tw-1f3a9', 256, 62, 180], ['tw-1f393', 256, 74, 220], ['part-extra-b5985ed7b0', 256, 96, 400], ['tw-1f380', 396, 104, 130, 18], ['tw-1f338', 392, 110, 124]];
-  const FX = [['tw-2728', 424, 98, 112], ['tw-1f4a2', 414, 104, 112], ['tw-2764', 420, 108, 96, 12], ['part-top-650847986c', 400, 96, 160], ['tw-1f4a6', 428, 150, 104], ['tw-2b50', 92, 108, 88, -14], ['tw-1f4af', 420, 420, 118], ['tw-1f525', 256, 60, 150]];
+  const EYES = '1f600 1f603 1f604 1f606 1f602 1f609 1f60d 1f929 1f61c 1f92a 1f911 1f910 1f928 1f611 1f60f 1f644 1f635 1f635-200d-1f4ab 1f92f 1f633 1faea 1f97a 1f979 1f62d 1f623 1f61e 1f629 1f62b 1f971 1f621 1f620 1f624 1fae9 1f62a 1f62e-200d-1f4a8 1f924'.split(' ');
+  const MOUTH = '1f600 1f601 1f642 1f609 1f60d 1f618 263a 1f60b 1f61b 1f92a 1f911 1f60e 1f910 1f610 1f60f 1f612 1f62c 1fae8 1f60c 1f634 1fae9 1f927 1f974 1f635-200d-1f4ab 1f615 1fae4 2639 1f62e 1f632 1f97a 1f626 1f625 1f616 1f629 1f92c 1f92e'.split(' ');
+  const BROWS = '1f602 1f61a 1f60f 1f612 1f62f 1f614 1f924 1f922 1f975 1f974 1f9d0 1f629 1f624 1f62b'.split(' ');
+  const HEADS = ['1f63a', '1f436', '1f43b', '1f43c', '1f438', '1f430', '1f98a', '1f437', '1f42d', '1f439', '1f428', '1f42f', '1f431']; // animals keep their own eyes and mouth
+  const TOPS = ['1f451', '1f3a9', '1f393', '1f380', '1f338', '1f33a'], FX = ['2728', '1f4a2', '2764', '2b50', '1f4af', '1f4ab'];
+  const WEAR = ['wear-1f920', 'wear-1f973', 'wear-1f607', 'extra-1f634', 'extra-1f973-1', 'extra-1f970', 'tears-1f605'];
   const pick = l => l[Math.floor(Math.random() * l.length)];
   let lastRoll = [];
+  // parts keep their own places, so two that would touch are never drawn together
+  const gap = (hi, lo, d) => { const a = FACE.boxOf(hi), b = FACE.boxOf(lo); return !!a && !!b && a.cy + a.h / 2 + d <= b.cy - b.h / 2; };
   function rollParts() {
-    let eyes, mouth; const ok = (pre, id) => has(pre + id);
-    do { eyes = pick(EYES); } while (lastRoll.includes(eyes) || !ok('part-eyes-', eyes));
-    do { mouth = pick(MOUTH); } while (lastRoll.includes(mouth) || !ok('part-mouth-', mouth));
+    if (Math.random() < .16) {
+      const h = pick(HEADS.filter(k => has('np-eyes-' + k) || k === '1f42d' || k === '1f436')), own = k => has('np-eyes-' + k) ? k : '1f43b';
+      const parts = [base(h), m(h), e(own(h))]; if (Math.random() < .5) parts.push(on(pick(['1f380', '1f338', '2728', '1f4a2', '2764']))); return parts;
+    }
+    let eyes, mouth, n = 0;
+    do { eyes = pick(EYES); mouth = pick(MOUTH); } while (n++ < 60 && (lastRoll.includes(eyes) || lastRoll.includes(mouth) || !gap('np-eyes-' + eyes, 'np-mouth-' + mouth, 2)));
     lastRoll = [eyes, mouth];
-    const parts = [[B, skin(pick(SKIN))], e(eyes), m(mouth)], r = Math.random();
-    if (r < .4) parts.push(pick(TOPS)); else if (r < .75) parts.push(pick(FX)); else if (r < .84) parts[1] = x('e5caa6faa7');
+    const c = pick(FACE.SKINS.slice(0, 9).concat(null, null)), kind = Math.random(), b0 = kind < .08 ? base('1f621') : kind < .14 ? base('1f922') : kind < .2 ? base('1f628') : base('', c), parts = [b0];
+    if (Math.random() < .3) parts.push(ck());
+    parts.push(m(mouth), e(eyes));
+    if (Math.random() < .35) { const b = pick(BROWS); if (gap('np-brows-' + b, 'np-eyes-' + eyes, -1)) parts.push(w(b)); }
+    const r = Math.random();
+    if (r < .3) parts.push(on(pick(TOPS))); else if (r < .5) parts.push(on(pick(FX))); else if (r < .72) parts.push(x(pick(WEAR))); else if (r < .8) parts[parts.findIndex(p => p[0].includes('-eyes-'))] = x(pick(['wear-1f60e', 'wear-1f978']));
     return parts;
   }
 
@@ -103,5 +116,5 @@ const STARTER = (() => {
     $('#tDice').onclick = roll; $('#nDice').onclick = roll;
     I18N.on(() => { tiles = ''; if (shown) render(); });
   }
-  return { init, sync, height, roll, useTpl, newDialog, build, TPL, EYES, MOUTH, TOPS, FX };
+  return { init, sync, height, roll, rollParts, useTpl, newDialog, build, TPL, EYES, MOUTH, BROWS, HEADS };
 })();

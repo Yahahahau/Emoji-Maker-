@@ -275,3 +275,16 @@ html:not(.kb) .pop .mi .k,html:not(.kb) .cmdList .k,html:not(.kb) #tip kbd{displ
 
 .secPad .bRow:not(.even) .btn:has(.lbl){flex:1 1 auto}
 @media (min-width:1000px){.modal.xwide{width:min(1080px,100%)}.modal.xwide .keysGrid{columns:3}}
+
+/* face colour row */
+.colors.skins .cbtn{border-radius:50%}
+.colors.skins .cbtn.on{outline:3px solid var(--accent);outline-offset:2px}
+
+/* part kinds: a second, quieter row of filters that stays in reach while scrolling */
+.kindRow{position:sticky;top:calc(var(--s2)*-1);z-index:3;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--s2)*-1) var(--s2);padding:var(--s2) var(--s2) 8px;background:linear-gradient(var(--surface) 86%,transparent)}
+.kindRow::-webkit-scrollbar{display:none}
+.kchip{flex:none;border:0;background:none;color:var(--ink2);height:30px;padding:0 10px;border-radius:999px;font-size:var(--fs1);font-weight:600;white-space:nowrap;cursor:pointer;transition:background var(--t1),color var(--t1),scale var(--t2) var(--ease)}
+.kchip:hover{background:var(--surface2);color:var(--ink)}
+.kchip:active{scale:.95}
+.kchip.on{background:var(--accentSoft,var(--surface2));color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+@media (pointer:coarse){.kchip{height:36px;padding:0 13px}}

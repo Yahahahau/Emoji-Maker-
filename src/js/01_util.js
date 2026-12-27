@@ -15,6 +15,11 @@ const U = (() => {
     set(k, v) { try { PLATFORM.kv.set(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del(k) { try { PLATFORM.kv.del(k); } catch (e) { } }
   };
+  // embedded data by name: from the decoded asset pack, or from its own <script> block (each block is read once, then freed)
+  function blob(id) {
+    const P = window.ASSET_PACK; if (P && P.has(id)) { const v = P.get(id); P.delete(id); return v; }
+    const el = document.getElementById(id); if (!el) return null; const v = el.textContent; el.remove(); return v;
+  }
   // Prefix ids so several copies of the same SVG (gradients etc.) never collide
   function prefixIds(markup, p) {
     if (markup.indexOf('id="') < 0) return markup;
@@ -54,6 +59,6 @@ const U = (() => {
     t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms);
   }
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-  return { $, $$, uid, clamp, rad, rot, r2, esc, store, prefixIds, colorsOf, recolor, norm, sanitizeSVG, download, toast, debounce };
+  return { $, $$, blob, uid, clamp, rad, rot, r2, esc, store, prefixIds, colorsOf, recolor, norm, sanitizeSVG, download, toast, debounce };
 })();
 

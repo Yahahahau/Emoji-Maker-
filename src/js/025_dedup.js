@@ -10,7 +10,7 @@
    User uploads are never removed automatically. */
 const DEDUP = (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const BUILD = (() => { const el = document.getElementById('dedup-data'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
+  const BUILD = (() => { try { return JSON.parse(U.blob('dedup-data')); } catch (e) { return null; } })();
   // build-time results: { sig: {id: [sha, geo, fp]}, aliases: {old: kept}, review: [[a, b, kind, score]], report: {...} }
   const sig = new Map(Object.entries((BUILD && BUILD.sig) || {}));
 
@@ -171,6 +171,7 @@ const DEDUP = (() => {
     for (const [a, b, d] of cand) {
       {
         const ma = a.m, mb = b.m;
+        if (!isUser(ma) && !isUser(mb) && (ma.id.startsWith('np-') || mb.id.startsWith('np-') || (!ma.kind && !mb.kind && ma.src === mb.src && ma.e !== mb.e))) { report.variations++; continue; } // reviewed parts, and different emoji that look alike (clock faces)
         if (!isUser(ma) && !isUser(mb) && ma.src !== mb.src && !(isLegacy(ma) || isLegacy(mb))) { report.crossSet++; continue; } // Twemoji vs Noto: different artwork by design
         if (variationOf(ma, mb)) { report.variations++; continue; } // skin tone / gender variants are meaningful
         if (a.sig[1] === b.sig[1] && d.color > 2) { report.variations++; continue; } // same shapes, other colours = colour variant
@@ -208,7 +209,7 @@ const DEDUP = (() => {
   }
   // full scan (runtime): built-in signatures come from the build, uploads are hashed now
   async function scan(onProgress) {
-    const metas = AS.allMetas().filter(m => !isAliased(m.id));
+    const metas = AS.allMetas().filter(m => !isAliased(m.id) && !isLegacy(m)); // hidden drawings only serve old projects
     const items = [];
     for (let i = 0; i < metas.length; i++) {
       const s = await sigOf(metas[i]); if (s) items.push({ m: metas[i], sig: s });

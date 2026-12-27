@@ -1,0 +1,5 @@
+import {optimize} from 'svgo'; import fs from 'fs';
+const cfg=(p)=>({multipass:true,floatPrecision:p,plugins:['removeDoctype','removeXMLProcInst',{name:'preset-default',params:{overrides:{mergePaths:false,convertColors:{names2hex:true,rgb2hex:true,shorthex:true,shortname:false},convertShapeToPath:false,cleanupIds:{minify:true},convertPathData:{floatPrecision:p},convertTransform:{floatPrecision:p}}}},'convertStyleToAttrs','removeDimensions',{name:'removeAttrs',params:{attrs:['data-name','xml:space','class','version','enable-background']}}]});
+export const opt=(s,p=2)=>optimize(s,cfg(p)).data;
+if(process.argv[2]==='parts'){const a=JSON.parse(fs.readFileSync('parts_raw.json'));for(const x of a)x.svg=opt(x.svg);fs.writeFileSync('parts_opt.json',JSON.stringify(a));console.log(a.reduce((s,x)=>s+x.svg.length,0)/1000,'KB',a[1].svg.slice(0,900))}
+if(process.argv[2]==='all'){const o={};let raw=0,n=0;for(const f of fs.readdirSync('svg')){const s=fs.readFileSync('svg/'+f,'utf8');raw+=s.length;o[f.slice(7,-4)]=opt(s,s.length>60000?1:2);n+=o[f.slice(7,-4)].length}fs.writeFileSync('all_opt.json',JSON.stringify(o));console.log(raw/1e6,n/1e6)}

@@ -158,12 +158,20 @@ const EXT = (() => {
   /* ---- 3. build items (groups + shapes) from the analysed structure ---- */
   const KEYS = { shade: 'comp.shade', whiskers: 'comp.whiskers', tongue: 'comp.tongue', top: 'comp.top', face: 'comp.face', ear: 'comp.ear', eye: 'comp.eye', brow: 'comp.brow', nose: 'comp.nose', mouth: 'comp.mouth', cheek: 'comp.cheek', tear: 'comp.tear', hand: 'comp.hand', body: 'comp.body', glasses: 'comp.glasses', detail: 'comp.detail' };
   const FOLDERS = { head: 'comp.head', ears: 'comp.ears', eyes: 'comp.eyes', brows: 'comp.brows', mouth: 'comp.mouthF', cheeks: 'comp.cheeks', tears: 'comp.tears', hands: 'comp.hands', unsorted: 'comp.unsorted' };
+  // only the gradients, clips … this shape points to (directly or through another one) travel with it
+  function usedDefs(st, str) {
+    if (!st.defs || !/#/.test(str)) return '';
+    if (!st.defList) { const d = document.createElementNS(NS, 'svg'); d.innerHTML = st.defs; st.defList = [...d.children].flatMap(c => c.tagName.toLowerCase() === 'defs' ? [...c.children] : [c]).map(c => ({ id: c.id, html: c.outerHTML, all: [c.id, ...[...c.querySelectorAll('[id]')].map(e => e.id)].filter(Boolean) })); }
+    const need = new Set(); let txt = str;
+    for (let more = true; more;) { more = false; st.defList.forEach(d => { if (!need.has(d) && (!d.all.length || d.all.some(i => txt.includes('#' + i + ')') || txt.includes('#' + i + '"')))) { need.add(d); txt += d.html; more = true; } }); }
+    return need.size ? '<defs>' + st.defList.filter(d => need.has(d)).map(d => d.html).join('') + '</defs>' : '';
+  }
   function leafItem(l, st, src, it, key, arg) {
     const r3 = v => Math.round(v * 1000) / 1000, m = Math.max(st.vb[2], st.vb[3]) * 0.01;
     // zero-width/height parts (straight lines) still need a valid viewBox
     const b = Object.assign({}, l.bb); if (b.w < m) { b.x = b.cx - m / 2; b.w = m; } if (b.h < m) { b.y = b.cy - m / 2; b.h = m; }
     const cx = st.vb[0] + st.vb[2] / 2, cy = st.vb[1] + st.vb[3] / 2;
-    const s = (st.defs + l.str).replace(/\sxmlns(:\w+)?="[^"]*"/g, '');
+    const s = (usedDefs(st, l.str) + l.str).replace(/\sxmlns(:\w+)?="[^"]*"/g, '');
     const o = DOC.make({ kind: 'shape', vb: `${r3(b.x)} ${r3(b.y)} ${r3(b.w)} ${r3(b.h)}`, s, x: b.cx - cx, y: b.cy - cy, w: b.w, h: b.h, colors: {}, from: src, order: l.order });
     if (l.label) o.name = l.label; else { o.nameKey = key; if (arg) o.nameArg = arg; }
     return o;
@@ -202,7 +210,7 @@ const EXT = (() => {
     if (leaves.length < 2) return { ok: false, reason: 'ext.single' };
     const meta = it.kind === 'asset' ? AS.meta(it.ref) : null;
     const from = meta ? meta.src : (it.from || 'own');
-    const faceLike = !meta || meta.cats.some(c => ['faces', 'catsdogs', 'animals', 'people', 'fantasy', 'components', 'body', 'mine'].includes(c));
+    const faceLike = it.unit || (meta && meta.kind) ? (it.unit || meta.kind) === 'base' : !meta || meta.cats.some(c => ['faces', 'catsdogs', 'animals', 'people', 'fantasy', 'components', 'body', 'mine'].includes(c));
     const hasLabel = n => !!n.label || (n.type === 'folder' && n.kids.some(hasLabel));
     // a split compound path is not an author-made group: flatten it into its parent unless named structure is used
     const unsplit = n => n.type === 'leaf' ? [n] : n.split && !n.label ? n.kids : [{ ...n, kids: n.kids.flatMap(unsplit) }];
@@ -407,5 +415,5 @@ const EXT = (() => {
     DOC.commit(); DOC.emit('all');
   }
   function release(g) { if (!g || !g.clip) return; delete g.clip; DOC.commit(); DOC.emit('all'); }
-  return { extract, extractSelected, restore, merge, pathOp, clipWith, release, structure, pixelDiff, validate };
+  return { extract, extractSelected, restore, merge, pathOp, clipWith, release, structure, recognise, pixelDiff, validate };
 })();

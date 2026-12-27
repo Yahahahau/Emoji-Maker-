@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.keyboard.up('Control'); pg.wait_for_timeout(500); ok(f'{dist}: sharp SVG back after the gesture', pg.evaluate("!LOD.on && !document.getElementById('lod').classList.contains('on') && document.getElementById('stage').style.opacity==='' && ED.vp.z>%f"%z0)); pg.screenshot(path=f'/tmp/lod_off_{dist}.png')
     # a tap that lands while the view is still gliding picks what is under the finger
     pg.evaluate("ED.fit(0,true)"); pg.wait_for_timeout(330); x,y=pg.evaluate("(()=>{const w=document.getElementById('canvasWrap').getBoundingClientRect(),[a,b]=ED.toScr(256,60);return [w.left+a,w.top+b]})()"); pg.mouse.click(x,y); pg.wait_for_timeout(200)
-    ok(f'{dist}: tap during a glide selects the crown', pg.evaluate("DOC.selected()[0]&&DOC.selected()[0].ref")=='tw-1f451', pg.evaluate("DOC.selected().map(i=>i.ref)"))
+    ok(f'{dist}: tap during a glide selects the crown', pg.evaluate("DOC.selected()[0]&&DOC.selected()[0].ref")=='na-1f451', pg.evaluate("DOC.selected().map(i=>i.ref)"))
     pg.evaluate("DOC.items[0].x+=30;DOC.commit();DOC.emit('all')"); ok(f'{dist}: an edit marks the bitmap old', not pg.evaluate('LOD.fresh')); pg.wait_for_timeout(1200); ok(f'{dist}: and it is repainted', pg.evaluate('LOD.fresh'))
     # dialogs keep the keyboard focus
     pg.focus('#bExport'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)

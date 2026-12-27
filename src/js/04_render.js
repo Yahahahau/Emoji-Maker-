@@ -11,7 +11,7 @@ const R = (() => {
     if (!st || !Object.keys(st).length) return markup;
     const key = JSON.stringify(st) + '|' + it.w + '|' + (DOC.find(it.id) ? DOC.parentMatrix(it).slice(0, 4).join(',') : '') + '|' + vb + '|' + markup.length + markup.slice(0, 120) + markup.slice(-120);
     if (styleCache.has(key)) return styleCache.get(key);
-    const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${markup}</svg>`, 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink">${markup}</svg>`, 'image/svg+xml');
     const root = doc.documentElement;
     const vw = +vb.split(/[\s,]+/)[2] || it.w;
     let ps = 1; try { const P = DOC.parentMatrix(it); ps = Math.sqrt(Math.abs(P[0] * P[3] - P[1] * P[2])) || 1; } catch (e) { }
@@ -61,7 +61,7 @@ const R = (() => {
   // the paintable elements of a markup, in document order (index = st.paths key)
   function partsOfRoot(root) { return [...root.querySelectorAll(GEO_TAGS)].filter(el => !el.closest('defs,clipPath,mask,pattern,symbol,marker')); }
   function partsOf(markup) {
-    const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${markup}</svg>`, 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink">${markup}</svg>`, 'image/svg+xml');
     const look = (el, prop) => { for (let e = el; e && e.nodeType === 1; e = e.parentNode) { const v = (e.style && e.style.getPropertyValue(prop)) || e.getAttribute(prop); if (v) return v.trim(); } return prop === 'fill' ? '#000000' : 'none'; };
     return partsOfRoot(doc.documentElement).map((el, idx) => ({ idx, tag: el.tagName, fill: look(el, 'fill'), stroke: look(el, 'stroke') }));
   }

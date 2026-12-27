@@ -1,6 +1,6 @@
 /* ===== Asset Store: lazy, per-category chunks embedded as JSON ===== */
 const AS = (() => {
-  const raw = JSON.parse(document.getElementById('asset-index').textContent);
+  const raw = JSON.parse(U.blob('asset-index'));
   const cats = raw.cats.map(([id, th, en]) => ({ id, th, en }));
   const metas = new Map();
   let list = [];
@@ -19,10 +19,8 @@ const AS = (() => {
   function loadChunk(cat) {
     if (loaded.has(cat)) return;
     loaded.add(cat);
-    const el = document.getElementById('chunk-' + cat);
-    if (!el) return;
-    for (const [id, vb, s] of JSON.parse(el.textContent)) svgs.set(id, { vb, s });
-    el.remove(); // free the text node, the parsed data lives in the map now
+    const txt = U.blob('chunk-' + cat); if (!txt) return;
+    for (const [id, vb, s] of JSON.parse(txt)) svgs.set(id, { vb, s });
   }
   // user uploads
   let uploads = U.store.get('em.uploads', []);
@@ -48,8 +46,10 @@ const AS = (() => {
   uploads.forEach(regUpload);
   let favs = new Set(U.store.get('em.favs', []));
 
+  // an older drawing that this build does not carry falls back to the current drawing of the same emoji
+  const current = id => { if (metas.has(id)) return id; const n = id.replace(/^(noto|tw|na)-/, '').replace(/-fe0f/g, ''); return n === id ? id : ['na-' + n, 'tw-' + n, 'tw-' + n + '-fe0f'].find(k => metas.has(k)) || id; };
   function get(id) {
-    id = DEDUP.resolve(id);
+    id = current(DEDUP.resolve(id));
     if (svgs.has(id)) return svgs.get(id);
     const m = metas.get(id);
     if (m) loadChunk(m.prim);
@@ -89,12 +89,12 @@ const AS = (() => {
   /* collections: curated kits (built from the real asset index) + the user's own */
   const has = (m, re) => re.test(m.hay);
   const CURATED = [
-    { id: 'k-face', nk: 'coll.face', dk: 'coll.face.d', pick: m => m.cats.includes('components') && ['base', 'eyes', 'mouth'].includes(m.kind), limit: 60 },
-    { id: 'k-monster', nk: 'coll.monster', dk: 'coll.monster.d', pick: m => (m.kind === 'top') || (m.cats.includes('fantasy') && m.src === 'twemoji'), limit: 60 },
+    { id: 'k-face', nk: 'coll.face', dk: 'coll.face.d', pick: m => m.cats.includes('components') && ['base', 'eyes', 'mouth'].includes(m.kind) && m.src === 'noto', limit: 240 },
+    { id: 'k-monster', nk: 'coll.monster', dk: 'coll.monster.d', pick: m => m.kind === 'hair' || (m.cats.includes('fantasy') && m.src === 'noto'), limit: 60 },
     { id: 'k-wear', nk: 'coll.wear', dk: 'coll.wear.d', pick: m => m.cats.includes('accessories') || (m.cats.includes('clothing') && has(m, /hat|cap|crown|glasses|bow|ribbon/)), limit: 40 },
-    { id: 'k-party', nk: 'coll.party', dk: 'coll.party.d', pick: m => m.src === 'twemoji' && (m.cats.includes('decor') || has(m, /sparkle|star|confetti|balloon|heart/)), limit: 48 },
-    { id: 'k-hands', nk: 'coll.hands', dk: 'coll.hands.d', pick: m => m.src === 'twemoji' && m.cats.includes('body') && has(m, /hand|finger|thumb|fist|wave|clap|palm|arm|muscle/), limit: 48 },
-    { id: 'k-cute', nk: 'coll.cute', dk: 'coll.cute.d', pick: m => m.src === 'twemoji' && (m.cats.includes('catsdogs') || m.cats.includes('animals')) && has(m, /face/), limit: 48 },
+    { id: 'k-party', nk: 'coll.party', dk: 'coll.party.d', pick: m => m.src === 'noto' && (m.cats.includes('decor') || has(m, /sparkle|star|confetti|balloon|heart/)), limit: 48 },
+    { id: 'k-hands', nk: 'coll.hands', dk: 'coll.hands.d', pick: m => m.src === 'noto' && m.cats.includes('body') && has(m, /hand|finger|thumb|fist|wave|clap|palm|arm|muscle/), limit: 48 },
+    { id: 'k-cute', nk: 'coll.cute', dk: 'coll.cute.d', pick: m => m.src === 'noto' && (m.cats.includes('catsdogs') || m.cats.includes('animals')) && has(m, /face/), limit: 48 },
   ];
   let userColl = U.store.get('em.coll', []);
   const saveColl = () => U.store.set('em.coll', userColl);
@@ -117,7 +117,7 @@ const AS = (() => {
   }
   function deleteColl(cid) { userColl = userColl.filter(c => c.id !== cid); saveColl(); }
   return {
-    cats, get, query, meta: id => metas.get(DEDUP.resolve(id)) || metas.get(id), addUpload, removeUpload, ensure, attachDB, rebuild, redirect,
+    cats, get, query, meta: id => metas.get(current(DEDUP.resolve(id))) || metas.get(id), addUpload, removeUpload, ensure, attachDB, rebuild, redirect,
     allMetas: () => all.slice(), isUpload: id => uploads.some(u => u.id === id), resolve: id => DEDUP.resolve(id),
     catCount: c => list.filter(m => m.cats.includes(c)).length,
     isFav: id => favs.has(id),

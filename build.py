@@ -12,11 +12,14 @@ import json, glob, os, sys, base64, re, gzip, subprocess
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 TARGETS = {
-  'main': dict(out='dist', platform='web', music=True, dedup=True, cursors=True, categories=None, limit=None),
+  'main': dict(out='dist', platform='web', music=True, dedup=True, cursors=True, categories=None, pack=True, limit=None),
   # Sekai: single HTML up to 1.5 MB, no localStorage/sessionStorage/IndexedDB, no runtime network
   'sekai': dict(out='dist-sekai', platform='sekai', music=False, dedup=False, cursors=False,
-                categories=['components', 'faces', 'catsdogs', 'people', 'body', 'accessories', 'clothing',
-                            'symbols', 'food', 'nature', 'plants', 'fantasy', 'decor', 'tech'],
+                # which drawings ship per category (id prefix): Noto where it matters most, the lighter Twemoji for the rest
+                categories=dict(components='np', faces='na', catsdogs='na', accessories='na', clothing='tw', decor='tw', body='tw',
+                                symbols='tw', food='tw', nature='tw', plants='tw', fantasy='tw', people='tw', tech='tw'),
+                noto_first='💌💘💝💖💗💓💞💕💟❣💔❤🩷🧡💛💚💙🩵💜🤎🖤🩶🤍💋💯💢💥💫💦💨💬💭💤👑🎩🎓🧢🎀🌸🌺🌹🌼🌻✨⭐🌟🔥🍀🎈🎉🎊🌈',  # emotion marks and things worn on a face: always the Noto drawing
+                skip=r'button|arrow|keycap|sign$|input |^no |control|baggage|prohibited|litter|potable|^ATM|room$|^(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|Ophiuchus)$',  # signage, not emoji parts
                 minify=True, pack=True, no_network=True,
                 limit=1_500_000, forbidden=r'\b(localStorage|sessionStorage|indexedDB)\b|\bfetch\(|XMLHttpRequest'),
 }
@@ -33,7 +36,7 @@ def minify(code):
 def squeeze(data):
   # zopfli writes ordinary gzip, about 4% smaller (pip install zopfli); plain gzip works too
   try:
-    import zopfli.gzip as z; return z.compress(data, numiterations=8)
+    import zopfli.gzip as z; return z.compress(data, numiterations=int(os.environ.get("ZOPFLI", 8)))
   except ImportError: return gzip.compress(data, 9, mtime=0)
 
 def build(name):
@@ -42,23 +45,32 @@ def build(name):
   cats = t['categories']
   if cats:
     idx['cats'] = [c for c in idx['cats'] if c[0] in cats]
-    idx['index'] = [e for e in idx['index'] if e[6].split(',')[0] in cats]  # the first category names the data block an asset lives in
+    first = {ord(c) for c in t.get('noto_first', '')}
+    def ships(e):
+      src, c = e[0].split('-')[0], e[6].split(',')[0]
+      if c not in cats: return False
+      if ord(e[2][0]) in first and src in ('na', 'tw'): return src == 'na'
+      return src in cats[c].split() and not (c == 'symbols' and re.search(t['skip'], e[3], re.I))
+    idx['index'] = [e for e in idx['index'] if ships(e)]  # the first category names the data block an asset lives in
+  ids = {e[0] for e in idx['index']}
   blocks = {'asset-index': j(idx)}
   for f in sorted(glob.glob('data/chunk_*.json')):
     k = os.path.basename(f)[6:-5]
     if cats and k not in cats: continue
-    blocks['chunk-' + k] = j(json.load(open(f)))
+    blocks['chunk-' + k] = j([x for x in json.load(open(f)) if x[0] in ids])
+  blocks['units'] = j({k: v for k, v in json.load(open('data/units.json')).items() if k in ids})
+  if t['dedup'] and os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1': blocks['dedup-data'] = j(json.load(open('data/dedup.json')))
   if t.get('pack'):
-    # Asset data (SVG part library) is gzip-compressed only to fit the platform size limit; the page decodes it with the
-    # browser's built-in DecompressionStream before the app starts. Nothing else is hidden: app code stays readable JS.
-    payload = base64.b64encode(squeeze(json.dumps(blocks, ensure_ascii=False, separators=(',', ':')).encode())).decode()
-    data = ('<!-- Asset library data below is gzip+base64 compressed to fit the 1.5 MB limit (decoded in-page with DecompressionStream). '
+    # Asset data (SVG part library) is gzip-compressed to keep the page small; the page decodes it with the browser's
+    # built-in DecompressionStream before the app starts. Layout: one JSON line [[name, length], ...], then the blocks one
+    # after another. Nothing else is hidden: app code stays readable JS.
+    head = json.dumps([[k, len(v.encode('utf-16-le')) // 2] for k, v in blocks.items()], separators=(',', ':'))  # lengths as JavaScript counts them
+    payload = base64.b64encode(squeeze((head + '\n' + ''.join(blocks.values())).encode())).decode()
+    data = ('<!-- Asset library data below is gzip+base64 compressed to keep the file small (decoded in-page with DecompressionStream). '
             'Full readable source: https://github.com/Yahahahau/Emoji-Maker- -->\n'
             '<script type="application/octet-stream" id="asset-pack" data-encoding="gzip+base64">' + payload + '</script>\n')
   else:
     data = ''.join(f'<script type="application/json" id="{k}">{v}</script>\n' for k, v in blocks.items())
-  if t['dedup'] and os.path.exists('data/dedup.json') and os.environ.get('NODEDUP') != '1':
-    data += '<script type="application/json" id="dedup-data">' + j(json.load(open('data/dedup.json'))) + '</script>\n'
   if t['cursors'] and os.path.exists('cursors/cursors.json'):
     data += '<script type="application/json" id="cursor-data">' + j(json.load(open('cursors/cursors.json'))) + '</script>\n'
   if t['music'] and os.path.exists('music/my_heart.mp3'):
@@ -84,10 +96,10 @@ def build(name):
   html = open('src/index.html').read().replace('/*CSS*/', css).replace('<!--DATA-->', data)
   if t.get('pack'):
     # app code waits for the asset data to be decoded, then runs exactly as in the main build
-    loader = ('(async()=>{const el=document.getElementById("asset-pack");const bin=Uint8Array.from(atob(el.textContent.trim()),c=>c.charCodeAt(0));'
-              'const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();const blocks=JSON.parse(txt);'
-              'for(const id in blocks){const s=document.createElement("script");s.type="application/json";s.id=id;s.textContent=blocks[id];document.body.appendChild(s);}'
-              'el.remove();const app=document.createElement("script");app.textContent=document.getElementById("app-src").textContent;document.body.appendChild(app);})();')
+    loader = ('(async()=>{const el=document.getElementById("asset-pack");const b64=el.textContent.trim();el.remove();let bin;if(Uint8Array.fromBase64)bin=Uint8Array.fromBase64(b64);else{const s=atob(b64);bin=new Uint8Array(s.length);for(let i=0;i<s.length;i++)bin[i]=s.charCodeAt(i)}'
+              'const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();'
+              'let at=txt.indexOf("\\n");const head=JSON.parse(txt.slice(0,at++));window.ASSET_PACK=new Map(head.map(([id,n])=>[id,txt.slice(at,at+=n)]));'
+              'const app=document.createElement("script");app.textContent=document.getElementById("app-src").textContent;document.body.appendChild(app);})();')
     html = html.replace('<script>/*JS*/</script>', '<script type="text/plain" id="app-src">' + js.replace('</script', '<\\/script') + '</script>\n<script>' + loader + '</script>')
     assert 'id="app-src"' in html, 'index.html must contain <script>/*JS*/</script>'
   else:

@@ -1,4 +1,4 @@
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;
@@ -286,7 +286,7 @@ const IO = (() => {
   function credits() {
     open(`${head(T('cr.title'))}<div class="credits"><ul style="padding-left:18px;margin:0">
       <li><b>Twemoji</b> — ${esc(T('cr.twemoji'))} <b>CC-BY 4.0</b> · <code>@twemoji/svg</code> v15.0.0<br><a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">github.com/jdecked/twemoji</a></li>
-      <li><b>Noto Emoji</b> — ${esc(T('cr.noto'))} <b>Apache License 2.0</b> · <code>@svgmoji/noto</code> v3.2.0<br><a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">github.com/googlefonts/noto-emoji</a></li>
+      <li><b>Noto Emoji</b> — ${esc(T('cr.noto'))} <b>Apache License 2.0</b> · Unicode 18 (2026)<br><a href="https://github.com/googlefonts/noto-emoji" target="_blank" rel="noopener">github.com/googlefonts/noto-emoji</a></li>
       <li><b>Emojibase</b> — ${esc(T('cr.emojibase'))} (MIT) · <code>emojibase-data</code> v18<br><a href="https://emojibase.dev" target="_blank" rel="noopener">emojibase.dev</a></li>
       <li><b>${esc(T('cr.icons'))}</b> — ${esc(T(ICON_SOURCE.key))} · ${esc(ICON_SOURCE.license)}${ICON_SOURCE.url ? `<br><a href="${esc(ICON_SOURCE.url)}" target="_blank" rel="noopener">${esc(ICON_SOURCE.url.replace(/^https?:\/\//, ''))}</a>` : ''}</li>
       <li><b>svgpath</b> (MIT) — ${esc(T('cr.svgpath'))} · v2.6.0</li>

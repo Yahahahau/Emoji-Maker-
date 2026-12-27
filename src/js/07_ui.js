@@ -132,8 +132,8 @@ const UI = (() => {
   }
 
   /* ================= Library ================= */
-  const lib = { tab: U.store.get('em.libtab', 'cats'), cat: U.store.get('em.cat', 'components'), src: 'all', q: '', coll: null };
-  const KIND = ['eyes', 'mouth', 'top', 'base', 'extra'];
+  const lib = { tab: U.store.get('em.libtab', 'cats'), cat: U.store.get('em.cat', 'components'), kind: '', src: 'all', q: '', coll: null };
+  const KIND = ['base', 'eyes', 'brows', 'mouth', 'cheeks', 'tears', 'wear', 'hair', 'hands', 'extra'];
   let io;
   function renderLibChrome() {
     $('#libTabs').innerHTML = [['cats', 'library', 'lib.tab.cats', 'lib.tab.catsFull'], ['fav', 'star', 'lib.tab.fav', 'lib.tab.favFull'], ['recent', 'clock', 'lib.tab.recent', 'lib.tab.recentFull'], ['coll', 'collection', 'lib.tab.coll', 'lib.tab.collFull']]
@@ -143,7 +143,7 @@ const UI = (() => {
   function tile(m) {
     const fav = AS.isFav(m.id), label = AS.label(m);
     return `<div class="tile ${m.cats.includes('components') ? 'part' : ''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(label)}" data-tip="${esc(label)}">
-      <button class="fav ${fav ? 'on' : ''}" data-fav="${esc(m.id)}" aria-label="${esc(T(fav ? 'lib.unfav' : 'lib.fav'))}">${icon('star')}</button>${m.src === 'noto' ? '<span class="src">NOTO</span>' : ''}</div>`;
+      <button class="fav ${fav ? 'on' : ''}" data-fav="${esc(m.id)}" aria-label="${esc(T(fav ? 'lib.unfav' : 'lib.fav'))}">${icon('star')}</button></div>`;
   }
   const grid = list => `<div class="grid">${list.map(tile).join('')}</div>`;
   function renderLib() {
@@ -171,8 +171,10 @@ const UI = (() => {
       }
     } else if (lib.cat === 'components') {
       const list = AS.query({ cat: 'components', src: lib.src });
-      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), list.length);
-      for (const k of KIND) { const g = list.filter(m => m.kind === k); if (g.length) html += `<div class="secTitle">${esc(T('lib.kind.' + k))} · ${g.length}</div>` + grid(g); }
+      const have = KIND.filter(k => list.some(m => m.kind === k)); if (!have.includes(lib.kind)) lib.kind = '';
+      html = info(esc(AS.catName(AS.cats.find(c => c.id === 'components'))), lib.kind ? list.filter(m => m.kind === lib.kind).length : list.length)
+        + `<div class="kindRow" role="tablist">${['', ...have].map(k => `<button class="kchip ${lib.kind === k ? 'on' : ''}" role="tab" aria-selected="${lib.kind === k}" data-kind="${k}">${esc(T('lib.kind.' + (k || 'all')))}</button>`).join('')}</div>`;
+      for (const k of lib.kind ? [lib.kind] : have) { const g = list.filter(m => m.kind === k); if (g.length) html += `<div class="secTitle">${esc(T('lib.kind.' + k))} · ${g.length}</div>` + grid(g); }
     } else {
       const list = AS.query({ cat: lib.cat, src: lib.src }), c = AS.cats.find(x => x.id === lib.cat);
       html = info(esc(c ? AS.catName(c) : T('cat.mine')), list.length) + (list.length ? grid(list) : empty(esc(T(lib.cat === 'mine' ? 'lib.emptyMine' : 'lib.emptyCat'))));
@@ -184,6 +186,13 @@ const UI = (() => {
     $$('.tile', body).forEach(t => io.observe(t));
   }
   function addFromLib(id, at) {
+    // face parts and things worn on a head know where they go
+    const r = FACE.place(id, { at });
+    if (r) {
+      AS.pushRecent(id); if (lib.tab === 'recent') renderLib();
+      if (r.old) U.toast(T('lib.replaced', { n: T('unit.' + FACE.kindOf(r.it)) }), 3200, { label: T('lib.keepBoth'), run: () => { DOC.undo(); FACE.place(id, { both: true }); } });
+      return;
+    }
     const c = at || ED.viewCenter(), j = at ? [0, 0] : [(Math.random() - .5) * 48, (Math.random() - .5) * 48];
     if (DOC.addAsset(id, c[0] + j[0], c[1] + j[1])) { AS.pushRecent(id); if (lib.tab === 'recent') renderLib(); }
   }
@@ -220,7 +229,8 @@ const UI = (() => {
     body.addEventListener('click', e => {
       const f = e.target.closest('[data-fav]');
       if (f) { e.stopPropagation(); const on = AS.toggleFav(f.dataset.fav); f.classList.toggle('on', on); f.setAttribute('aria-label', T(on ? 'lib.unfav' : 'lib.fav')); U.toast(T(on ? 'lib.favAdded' : 'lib.favRemoved')); if (lib.tab === 'fav') renderLib(); return; }
-      const sm = e.target.closest('[data-srcmenu]'); if (sm) { menu(sm.getBoundingClientRect(), [['all', T('lib.src.all')], ['twemoji', 'Twemoji'], ['noto', 'Noto']].map(([k, n]) => ({ icon: lib.src === k ? 'check' : '', label: n, on: lib.src === k, run: () => { lib.src = k; renderLib(); } }))); return; }
+      const kc = e.target.closest('[data-kind]'); if (kc) { const x = kc.parentNode.scrollLeft; lib.kind = kc.dataset.kind; renderLib(); const row = $('.kindRow', body); if (row) row.scrollLeft = x; return; }
+      const sm = e.target.closest('[data-srcmenu]'); if (sm) { menu(sm.getBoundingClientRect(), [['all', T('lib.src.all')], ['noto', 'Noto'], ['twemoji', 'Twemoji']].map(([k, n]) => ({ icon: lib.src === k ? 'check' : '', label: n, on: lib.src === k, run: () => { lib.src = k; renderLib(); } }))); return; }
       const co = e.target.closest('[data-coll]'); if (co) { lib.coll = co.dataset.coll; renderLib(); return; }
       if (e.target.closest('[data-collback]')) { lib.coll = null; renderLib(); return; }
       if (e.target.closest('[data-collnew]')) { IO.openModal(`<h3>${esc(T('lib.newColl'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3><div class="mrow"><input class="inp" id="cn" placeholder="${esc(T('lib.newCollName'))}" style="flex:1" maxlength="40"><button class="btn primary" id="cnOk">${esc(T('common.create'))}</button></div>`, box => { box.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }; $('#cnOk').onclick = () => { AS.createColl($('#cn').value.trim() || T('lib.myColl')); IO.closeModal(); renderLib(); }; }); return; }
@@ -350,7 +360,7 @@ const UI = (() => {
       const add = place => { const m = AS.addUpload(o.name, o.vb, o.s); lib.tab = 'cats'; lib.cat = 'mine'; lib.q = ''; $('#q').value = ''; renderLib(); IO.closeModal(); U.toast(T('lib.uploaded', { n: 1 })); if (place) addFromLib(m.id); o.done && o.done(); };
       const ia = $('#insAdd'); if (ia) ia.onclick = () => add(false);
       const ip = $('#insPlace'); if (ip) ip.onclick = () => { if (o.upload) add(true); else { addFromLib(o.ref); IO.closeModal(); } };
-      const ie = $('#insExtract'); if (ie) ie.onclick = () => { IO.closeModal(); DOC.select([o.item.id]); EXT.extractSelected(); };
+      const ie = $('#insExtract'); if (ie) ie.onclick = () => { IO.closeModal(); DOC.select([o.item.id]); UNITS.separateSelected(); };
     });
   }
 
@@ -453,6 +463,7 @@ const UI = (() => {
       ${g.type === 'linear' ? SL.html({ variant: 'angle', label: T('ap.angle'), attrs: 'data-f="gradAngle"', value: g.angle || 0, def: 90 }) : ''}</div>`;
     h += `<span class="lbl2">${esc(T('ap.stroke'))}</span><div class="cRow">${cbtn('stroke', stl.stroke || null, T('ap.stroke'))}${stl.stroke || stl.sw != null ? btn('clearStroke', 'x', T('ap.noStroke')) : ''}</div>
       ${SL.html({ variant: 'stroke', label: T('ap.width'), attrs: 'data-f="sw"', value: stl.sw != null ? stl.sw : 0, def: 0 })}`;
+    if (FACE.canSkin(it)) { const cur = FACE.skinOf(it); h += `<span class="lbl2">${esc(T('ap.skin'))}</span><div class="colors skins">${FACE.SKINS.map((c, i) => `<button class="cbtn ${cur === c ? 'on' : ''}" style="--c:${c || '#fdd22c'}" data-skin="${i}" aria-label="${esc(T('ap.skin') + ' ' + (i + 1))}" aria-pressed="${cur === c}"></button>`).join('')}</div>`; }
     if (colors.length) h += `<span class="lbl2">${esc(T('ap.palette'))}</span><div class="colors">${colors.map(c => { const cur = it.colors[c] || c; return cbtn('color:' + c, cur, T('ap.recolor', { c }), it.colors[c] ? 'changed' : ''); }).join('')}</div>`;
     // every element of this item with its own colour (changing one never touches the others)
     let parts = []; try { parts = R.partsOf(U.recolor(DOC.source(it).s, it.colors)); } catch (e) { }
@@ -470,7 +481,7 @@ const UI = (() => {
   const groupLeaves = g => { const out = []; const w = n => n.kind === 'group' ? n.children.forEach(w) : out.push(n); w(g); return out; };
   function singleHTML(it) {
     const m = it.kind === 'asset' ? AS.meta(it.ref) : null, isG = it.kind === 'group';
-    const sub = isG ? T('type.group', { n: it.children.length }) + (it.clip ? ' · ' + T(it.clip.type === 'mask' ? 'type.mask' : 'type.clip') : '') : it.kind === 'shape' ? T(it.geo ? 'type.path' : 'type.shape') : m ? (m.src === 'noto' ? 'Noto Emoji' : m.src === 'mine' ? T('type.upload') : 'Twemoji') : '';
+    const sub = isG ? T('type.group', { n: it.children.length }) + (it.clip ? ' · ' + T(it.clip.type === 'mask' ? 'type.mask' : 'type.clip') : '') : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : m ? (m.src === 'noto' ? 'Noto Emoji' : m.src === 'mine' ? T('type.upload') : 'Twemoji') : '';
     const canDef = ED.canDeform(it), locked = DOC.isLocked(it);
     const pv = [-.5, 0, .5];
     let warn = '';
@@ -500,7 +511,7 @@ const UI = (() => {
       + (it.kind === 'group' ? '' : sec('filters', T('sec.filters'), 'filter', filtersHTML((it.style || {}).flt, false)))
       + sec('layer', T('sec.layer'), 'layers', `<div class="bRow even">${btn('top', 'front', T('ar.top'))}${btn('fwd', 'up', T('ar.fwd'))}${btn('back', 'down', T('ar.back'))}${btn('bottom', 'back', T('ar.bottom'))}</div>
         <div class="bRow">${btnL('lock', locked ? 'lock' : 'unlock', T(it.lock ? 'act.unlock' : 'act.lock'), it.lock ? 'on' : '')}${btnL('dup', 'copy', T('act.dup'))}
-        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : btnL('extract', 'split', T('act.extract'))}${!isG ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
+        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : btnL('extract', 'split', T('act.extract')) + btnL('extractAll', 'layers', T('act.extractAll'))}${!isG ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
       + (it.ink && !it.geo ? sec('ink', T('sec.ink'), 'pen', inkHTML(it)) : '')
       + (isG ? '' : sec('paths', T('sec.paths'), 'pen', `<span class="lbl2">${esc(T('paths.smooth'))}</span><div class="seg full">${['low', 'medium', 'high'].map(k => `<button data-sp="${k}">${esc(T('pen.p.' + k))}</button>`).join('')}</div><span class="note">${esc(T('paths.smoothD'))}</span><div class="bRow">${btnL('modeNodes', 'pen', T(ED.mode === 'nodes' ? 'node.editing' : 'node.edit'), ED.mode === 'nodes' ? 'on' : '')}</div>${nodeOps}${ED.mode !== 'nodes' ? `<span class="note">${esc(T('node.note'))}</span>` : ''}`))
       + (isG ? '' : sec('advanced', T('sec.advanced'), 'wand', !canDef ? `<div class="note warn">${esc(T('adv.locked'))}</div>` : `
@@ -645,6 +656,7 @@ const UI = (() => {
       const pp = t.closest('[data-pp]'); if (pp && it) { ED.setDeform(it, { persp: TF.PERSP_PRESETS[pp.dataset.pp].p(1), perspHV: [0, 0] }, true); return; }
       const bg = t.closest('[data-bg]'); if (bg) { ED.setOpt('bg', bg.dataset.bg); renderInspector(true); return; }
       const gr = t.closest('[data-grid]'); if (gr) { ED.setOpt('gridSize', +gr.dataset.grid); renderInspector(true); return; }
+      const sk = t.closest('[data-skin]'); if (sk && it) { DOC.update(it.id, { colors: FACE.setSkin(it, FACE.SKINS[+sk.dataset.skin]) }); inspKey = ''; renderInspector(true); return; }
       const fm = t.closest('[data-fillmode]');
       if (fm && it) {
         const k = fm.dataset.fillmode, cols = DOC.colorsFor(it);
@@ -728,7 +740,7 @@ const UI = (() => {
       case 'opUnion': EXT.pathOp('union'); break; case 'opSubtract': EXT.pathOp('subtract'); break; case 'opIntersect': EXT.pathOp('intersect'); break; case 'opExclude': EXT.pathOp('exclude'); break;
       case 'clip': EXT.clipWith('clip'); break; case 'mask': EXT.clipWith('mask'); break;
       case 'release': EXT.release(it); break; case 'restore': EXT.restore(it); break;
-      case 'extract': EXT.extractSelected(); break; case 'inspect': inspectItem(it); break;
+      case 'extract': UNITS.separateSelected(); break; case 'extractAll': EXT.extractSelected(); break; case 'inspect': inspectItem(it); break;
       case 'verify': if (it) checkDialog(it); break;
       case 'selParent': { const p = it && DOC.parentOf(it.id); if (p) DOC.select([p.id]); break; }
       case 'enter': if (it && it.kind === 'group' && it.children.length) { it.open = true; DOC.select([it.children[it.children.length - 1].id]); } break;
@@ -771,7 +783,7 @@ const UI = (() => {
         <button class="grip" data-grip aria-label="${esc(T('layer.drag'))}">${icon('grip')}</button>
         ${isG ? `<button class="tw ${open ? 'open' : ''}" data-twist aria-label="${esc(T(open ? 'layer.collapse' : 'layer.expand'))}">${icon('chev')}</button>` : '<span class="tw"></span>'}
         <div class="lt">${isG ? icon(it.clip ? 'clip' : 'folder') : R.thumbOf(it)}</div>
-        <div class="ln">${renaming === it.id ? `<input class="rn" data-rn value="${esc(DOC.displayName(it))}" aria-label="${esc(T('comp.name'))}">` : `<span data-rename>${esc(DOC.displayName(it))}</span>`}<small>${esc(isG ? T('type.group', { n: it.children.length }) : it.kind === 'shape' ? T(it.geo ? 'type.path' : 'type.shape') : T('type.emoji'))}${clipOf ? ' · ' + esc(T(clipOf === 'mask' ? 'type.maskSrc' : 'type.clipSrc')) : ''}${TF.isDeformed(it) ? ' · ' + esc(T('type.deformed')) : ''}</small></div>
+        <div class="ln">${renaming === it.id ? `<input class="rn" data-rn value="${esc(DOC.displayName(it))}" aria-label="${esc(T('comp.name'))}">` : `<span data-rename>${esc(DOC.displayName(it))}</span>`}<small>${esc(isG ? T('type.group', { n: it.children.length }) : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : T('type.emoji'))}${clipOf ? ' · ' + esc(T(clipOf === 'mask' ? 'type.maskSrc' : 'type.clipSrc')) : ''}${TF.isDeformed(it) ? ' · ' + esc(T('type.deformed')) : ''}</small></div>
         <button class="lb ${it.hide ? 'act' : ''}" data-lact="hide" aria-label="${esc(T(it.hide ? 'act.show' : 'act.hide'))}" data-tip="${esc(T(it.hide ? 'act.show' : 'act.hide'))}">${icon(it.hide ? 'eyeOff' : 'eye')}</button>
         <button class="lb ${it.lock ? 'act' : ''}" data-lact="lock" aria-label="${esc(T(it.lock ? 'act.unlock' : 'act.lock'))}" data-tip="${esc(T(it.lock ? 'act.unlock' : 'act.lock'))}">${icon(it.lock ? 'lock' : 'unlock')}</button>
       </div>`);
@@ -853,7 +865,7 @@ const UI = (() => {
   function moreItems() {
     const s = DOC.selected(), it = s[0], one = s.length === 1, isG = one && it.kind === 'group';
     return [{ icon: 'copy', label: T('act.copy'), k: 'Ctrl C', run: () => DOC.copy() }, { icon: 'paste', label: T('act.paste'), k: 'Ctrl V', disabled: !DOC.hasClip(), run: () => DOC.paste() }, 'sep',
-      one && !isG ? { icon: 'split', label: T('act.extract'), run: () => EXT.extractSelected() } : null,
+      one && !isG ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && !isG ? { icon: 'layers', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
       one && !isG ? { icon: 'search', label: T('ins.open'), run: () => inspectItem(it) } : null,
       isG ? { icon: 'ungroup', label: T('act.ungroup'), k: 'Ctrl Shift G', run: () => DOC.ungroup() } : null,
       isG && it.src ? { icon: 'reset', label: T('comp.restore'), run: () => EXT.restore(it) } : null,
@@ -875,7 +887,7 @@ const UI = (() => {
     menu({ x, y }, [{ icon: 'copy', label: T('act.dup'), k: 'Ctrl D', run: () => DOC.duplicate() }, { icon: 'copy', label: T('act.copy'), k: 'Ctrl C', run: () => DOC.copy() }, { icon: 'paste', label: T('act.paste'), k: 'Ctrl V', disabled: !DOC.hasClip(), run: () => DOC.paste() }, 'sep',
       ...arrangeItems(), 'sep', ...flipItems(), { icon: 'rotate', label: T('act.rot90'), run: () => AL.rotateBy(90) }, 'sep',
       ...modeItems().slice(1, 5), 'sep',
-      one && it.kind !== 'group' ? { icon: 'split', label: T('act.extract'), run: () => EXT.extractSelected() } : null,
+      one && it.kind !== 'group' ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && it.kind !== 'group' ? { icon: 'layers', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
       one && it.kind === 'group' ? { icon: 'ungroup', label: T('act.ungroup'), run: () => DOC.ungroup() } : { icon: 'group', label: T('act.group'), run: () => DOC.group() },
       !one ? { icon: 'layers', label: T('act.merge'), run: () => EXT.merge() } : null,
       ED.multi ? { icon: 'select', label: T('act.multiOff'), on: true, run: () => act('multi') } : { icon: 'select', label: T('act.multiOn'), run: () => act('multi') },

@@ -1,6 +1,6 @@
 # SVG Emoji Maker
 
-Single-file web app for building custom emoji from open-source SVG parts (Twemoji, Noto, and others) — layers, node editing, warp/perspective, vector pen with smoothing, export to SVG/PNG. English + Thai UI. Output is one self-contained `dist/index.html`.
+Single-file web app for building custom emoji from open-source SVG parts (Noto Emoji and Twemoji) — layers, node editing, warp/perspective, vector pen with smoothing, export to SVG/PNG. English + Thai UI. Output is one self-contained `dist/index.html`.
 
 ## Build (one source, two targets)
 ```
@@ -23,7 +23,7 @@ No dependencies beyond Python 3. `dist/index.html` is committed so it can be upl
 | `cursors/` | cursor SVG sources + generated `cursors.json` |
 | `music/my_heart.mp3` | background music: Different Heaven & EH!DE – My Heart [NCS Release] (embedded as base64; delete the file to build without music) |
 | `vendor/` | svgpath (MIT), Paper.js (MIT) |
-| `tools/` | scripts that generated `data/` and `cursors/` (they were run from a different working directory; adjust paths before re-running) |
+| `tools/` | scripts that generated `data/` and `cursors/` (`build_assets.py` made the first library; `noto/` made the current one) |
 | `tests/` | Playwright/Chrome checks (`python3 tests/qa9.py` etc.; need `playwright` and Chrome at `/usr/bin/google-chrome`; run `python3 build.py` first) |
 
 ## Updating on Sekai
@@ -49,6 +49,20 @@ Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only on
 | `src/js/077_command.js` | Command search (Ctrl/Cmd K) |
 
 The version before the redesign is on the branch `backup/v1-before-redesign`.
+
+## 2.3 drawings and pieces
+
+- **Noto Emoji, Unicode 18** (every emoji except flags and skin tones, 1,657 drawings) is the main set; Twemoji stays as the second source. Ids: `na-<code points>` and `tw-<code points>`.
+- **Face parts** `np-<kind>-<code points>` (286) were assigned layer by layer by eye (`tools/noto/overrides.py`). A part is one whole thing: a head with its shading, ears and whiskers; eyes with highlights; a mouth with teeth and tongue; both tears or both hands together.
+- Every part keeps its place in one 128×128 face space. Emoji that draw a smaller or shifted face are normalised first (`dedupe.py`), so parts from different faces fit each other.
+- Older Noto drawings and Twemoji parts that mixed two things are hidden (`legacy` category) but still load, so projects made with earlier versions look the same.
+
+| File | What it does |
+| --- | --- |
+| `src/js/074_face.js` | Where things sit on a face: natural places, worn things (crown, bow…), swapping, making room, one-tap face colour |
+| `src/js/046_units.js` | "Separate": 2 to 7 whole pieces. "Separate every shape" is the older detailed split in `046_extract.js` |
+| `src/js/075_starter.js` | The 12 presets and the random face, built only from the parts above |
+| `tools/noto/` | `extract.py` → `opt.mjs parts` → `dedupe.py` → `units.py` → `build_data.py`, then `tools/dedup_build.py`. Work folder: `NOTO_WORK` (default `/tmp/noto`) with the official SVGs in `svg/` and emojibase in `eb/` |
 
 ### Why the Sekai build is not an iframe
 
