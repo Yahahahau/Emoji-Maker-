@@ -1,4 +1,4 @@
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;

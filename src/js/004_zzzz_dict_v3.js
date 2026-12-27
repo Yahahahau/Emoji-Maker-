@@ -78,7 +78,38 @@ c.fx|Special Effects|เอฟเฟกต์
 c.erase|Erasers|ยางลบ
 c.smudge|Smudge|เกลี่ยสี
 c.mine|Custom|ของฉัน`);
+  add('fs.', `
+t|Brush shape|รูปหัวพู่กัน
+round|Round|กลม
+oval|Oval|รี
+square|Square|เหลี่ยม
+flat|Flat|หัวแบน
+ellipse|Elliptical|รีแบน`);
+  add('fm.', `
+t|Painting mode|โหมดวาด
+fill|Fill colour|สีเติม
+rot|Tip rotation|การหมุนหัวพู่กัน
+normal|Paint Normal|วาดปกติ
+fills|Paint Fills|วาดเฉพาะสีพื้น
+behind|Paint Behind|วาดด้านหลัง
+selection|Paint Selection|วาดในที่เลือก
+inside|Paint Inside|วาดข้างใน
+pick|Select a shape first, then paint in it|เลือกชิ้นก่อน แล้วค่อยวาดในชิ้นนั้น
+miss|Nothing was painted: the stroke is outside the allowed area|ไม่ได้วาดอะไร เพราะเส้นอยู่นอกพื้นที่ที่โหมดนี้ให้วาด
+fail|This shape is too complex for this mode. Try Paint Normal.|รูปนี้ซับซ้อนเกินไปสำหรับโหมดนี้ ลองวาดปกติ
+noPen|No pen pressure seen on this device yet. Finger and mouse paint at the set size.|ยังไม่เจอแรงกดปากกาในเครื่องนี้ นิ้วกับเมาส์จะวาดตามขนาดที่ตั้ง
+noTilt|No pen tilt seen on this device yet, so the set angle is used.|ยังไม่เจอการเอียงปากกาในเครื่องนี้ เลยใช้มุมที่ตั้งไว้
+inkNote|The stroke is made again from your original movement, so nothing is lost.|เส้นถูกสร้างใหม่จากการลากมือเดิมของเรา รายละเอียดไม่หาย`);
+  add('fd.', `
+normal|Paints on top of everything.|วาดทับทุกอย่าง
+fills|Paints over fills and empty space. Lines stay visible.|วาดทับสีพื้นและที่ว่าง แต่เส้นยังอยู่ครบ
+behind|Paints under everything the stroke touches.|วาดใต้ทุกอย่างที่เส้นผ่าน
+selection|Paints only where the selected shapes show.|วาดเฉพาะบนชิ้นที่เลือกไว้
+inside|Paints only inside the fill you start in. Start on empty space to paint only empty space.|วาดเฉพาะในสีพื้นที่เริ่มลาก ถ้าเริ่มตรงที่ว่าง จะลงแค่ที่ว่าง`);
   add('bs.', `
+flp|Pressure|แรงกด
+flm|More options|ตัวเลือกเพิ่มเติม
+modes|Painting mode|โหมดวาด
 tip|Tip and shape|หัวพู่กัน
 hair|Bristles|ขนแปรง
 smudge|Smudge|เกลี่ยสี
@@ -91,6 +122,17 @@ mix|Wet mix|ผสมสีเปียก
 color|Colour variation|สีเปลี่ยนไปเรื่อย ๆ
 input|Hand, pen and layer|มือ ปากกา และเลเยอร์`);
   add('bf.', `
+fFlat|Flatness|ความแบน
+fSm|Smoothing|ความเนียนหลังวาด
+fPr|Use pressure|ใช้แรงกด
+fMin|Minimum width|กว้างน้อยสุด
+fMax|Maximum width|กว้างมากสุด
+fSen|Sensitivity|ความไว
+fThr|Ignore pressure below|เริ่มนับแรงกดที่
+fTilt|Tilt turns the tip|เอียงปากกาเพื่อหมุนหัว
+fTiltS|Tilt sensitivity|ความไวการเอียง
+zs|Brush size grows with zoom|ขนาดพู่กันโตตามการซูม
+mrg|Merge drawing|รวมเส้นสีเดียวกัน
 size|Size|ขนาด
 hard|Hardness|ความแข็งขอบ
 sup|Edge smoothness|ความเนียนขอบ
@@ -159,6 +201,10 @@ sStr|Strength|แรงเกลี่ย
 sMix|Add brush colour|ผสมสีพู่กัน
 pMin|Lightest press|กดเบาสุดเหลือ`);
   add('bd.', `
+fPr|A firmer press makes the shape wider.|กดแรงขึ้น เส้นกว้างขึ้น
+fTilt|The tip turns towards the way the pen leans.|หัวพู่กันหมุนตามทิศที่ปากกาเอียง
+zs|Off: the size stays the same on screen at any zoom.|ปิดไว้: ขนาดบนจอเท่าเดิมไม่ว่าจะซูมเท่าไร
+mrg|Strokes of one colour that touch become one shape, as on a Flash layer.|เส้นสีเดียวกันที่แตะกันจะกลายเป็นรูปเดียว เหมือนวาดใน Flash
 catchUp|Off: the line stops where it is when you lift.|ปิดไว้: เส้นจะหยุดตรงที่ลากถึงตอนยกมือ
 simP|For fingers and mouse: slow is thick, fast is thin.|สำหรับนิ้วและเมาส์: ช้าเส้นหนา เร็วเส้นบาง
 build|Off: one stroke never gets darker than its opacity.|ปิดไว้: เส้นเดียวจะไม่เข้มเกินความทึบที่ตั้ง

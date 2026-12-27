@@ -231,7 +231,9 @@ const INK = (() => {
 
   /* raw [[x,y,p,speed,tilt]] → { markup(ox,oy), bbox, info }. With o.brush the width follows that brush: dynamics, taper, nib, caps */
   function build(raw, o) {
+    if (o.rg) { const b = build(raw, Object.assign({}, o, { rg: null })), d = REGION.apply(b.d(), o.rg); return { bbox: d ? REGION.boxOf(d) : b.bbox, info: b.info, cut: true, empty: !d, d: (x = 0, y = 0) => x || y ? REGION.shift({ d }, -x, -y).d : d, markup: (x = 0, y = 0) => `<path d="${d ? (x || y ? REGION.shift({ d }, -x, -y).d : d) : 'M0 0'}" fill="${o.color}"/>` }; }
     const B = o.brush;
+    if (B && B.fl) return SWEEP.build(raw, o);
     if (B) {
       const W = o.width, r = refine(STROKE.widths(raw, B, o.pressure), o.set, o.u, false), Lin = B.tIn / 100 * 14 * Math.max(4, W) * .5, Lout = B.tOut / 100 * 14 * Math.max(4, W) * .5, m = B.tMin / 100, ea = t => t >= 1 ? 1 : 1 - (1 - t) * (1 - t);
       const an = B.ang * Math.PI / 180, nib = B.asp < 99, ca = Math.cos(an), sa = Math.sin(an), k = B.asp / 100;
@@ -313,5 +315,5 @@ const INK = (() => {
     return out;
   }
 
-  return { PRESETS, KEYS, params, presetOf, Stabilizer, resample, corners, refine, fitCubic, build, smoothSub, segsD };
+  return { PRESETS, KEYS, params, presetOf, Stabilizer, resample, corners, smoothPiece, refine, fitCubic, build, smoothSub, segsD };
 })();

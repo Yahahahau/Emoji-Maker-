@@ -136,6 +136,8 @@ const PAINT = (() => {
 
   /* ================= input ================= */
   let cur = null, raf = 0, seed = 1;
+  // brush size on the artboard: with "grows with zoom" off, the size is meant in screen pixels at the moment of drawing
+  const eff = b => b && !b.zs ? Object.assign({}, b, { size: b.size / ED.vp.z }) : b;
   const brush = (t = ED.tool) => B.get(B.S[TOOLS[t] || 'brush']);
   function tiltOf(e) { if (typeof e.altitudeAngle === 'number' && typeof e.azimuthAngle === 'number' && (e.altitudeAngle || e.azimuthAngle)) return [U.clamp(1 - e.altitudeAngle / (Math.PI / 2), 0, 1), e.azimuthAngle]; const x = Math.tan((e.tiltX || 0) * Math.PI / 180), y = Math.tan((e.tiltY || 0) * Math.PI / 180), t = Math.hypot(x, y); return t ? [U.clamp(Math.atan(t) / (Math.PI / 2), 0, 1), Math.atan2(y, x)] : [0, 0]; }
   function note(e) { if (e.pointerType !== 'pen') return; if (!seen.pen) { seen.pen = true; if (!B.S.penSeen) { B.S.penSeen = true; B.saveState(); } } if (e.pressure > 0 && Math.abs(e.pressure - .5) > .004) seen.pressure = true; if (tiltOf(e)[0] > .02) seen.tilt = true; if (e.twist) seen.twist = true; }
@@ -144,10 +146,12 @@ const PAINT = (() => {
   // a hand resting on the screen while the pen draws
   const reject = e => { note(e); if (e.pointerType === 'touch') seen.touches++; return e.pointerType === 'touch' && !!cur && cur.type === 'pen'; };
   const T0 = e => e.timeStamp || performance.now();
-  function sample(e) { const [x, y] = ED.toDoc(e.clientX, e.clientY), [px, py] = cur.Mi ? TF.ap(cur.Mi, x, y) : [x, y], [tl, az] = tiltOf(e); return { x: px, y: py, p: e.pressure > 0 ? e.pressure : .5, tl, az, tw: e.twist || 0, T: T0(e) }; }
+  function sample(e) { let [x, y] = ED.toDoc(e.clientX, e.clientY); if (cur.B.fl && cur.s0) { // Shift keeps the classic brush straight, across or down
+    if (!e.shiftKey) cur.ax = 0; else { const o = cur.s0, a = Math.abs(x - o.x), b = Math.abs(y - o.y); if (!cur.ax && Math.max(a, b) > 4 * cur.u) cur.ax = a > b ? 1 : 2; if (cur.ax === 1) y = o.y; if (cur.ax === 2) x = o.x; } }
+    const [px, py] = cur.Mi ? TF.ap(cur.Mi, x, y) : [x, y], [tl, az] = tiltOf(e); return { x: px, y: py, p: e.pressure > 0 ? e.pressure : .5, tl, az, tw: e.twist || 0, T: T0(e) }; }
   const refuse = k => { U.toast(T(k)); return false; };
   function down(e) {
-    const Bn = brush(); if (!Bn || cur) return false; note(e); const pen = e.pointerType === 'pen' && Math.abs(e.pressure - .5) > .004, base = { B: Bn, type: e.pointerType || 'mouse', id: e.pointerId, color: B.S.color, t0: performance.now(), air: 0, n: 0 };
+    const Bn = eff(brush()); if (!Bn || cur) return false; note(e); const pen = e.pointerType === 'pen' && Math.abs(e.pressure - .5) > .004, base = { B: Bn, type: e.pointerType || 'mouse', id: e.pointerId, color: B.S.color, t0: performance.now(), air: 0, n: 0 };
     B.use(Bn.id);
     if (Bn.eng === 'v') { cur = Object.assign(base, { kind: 'v', u: 1 / ED.vp.z }); cur.proc = STROKE.Proc(Bn, cur.u, { pressure: pen }); cur.view = ED.drawLayer; }
     else {
@@ -159,7 +163,7 @@ const PAINT = (() => {
         s.S.px = s.S.dabs = 0;
       }
     }
-    cur.proc.push(sample(e)); cur.lastT = performance.now(); stats.strokes++; schedule(); return true;
+    cur.s0 = null; cur.proc.push(cur.s0 = sample(e)); cur.lastT = performance.now(); stats.strokes++; schedule(); return true;
   }
   function move(e) {
     if (!cur || e.pointerId !== cur.id) return; note(e); const l = seen.merged && e.getCoalescedEvents ? e.getCoalescedEvents() : null, list = l && l.length ? l : [e]; stats.samples += list.length; if (list.length > 1) stats.merged += list.length - 1;
@@ -189,6 +193,7 @@ const PAINT = (() => {
 
   /* ================= vector brushes ================= */
   function preview(c) {
+    if (c.B.fl) return previewFlash(c);
     const pts = c.proc.pts.concat(c.proc.lead(null)); if (!pts.length) return; const Bn = c.B, D = STROKE.Dyn(Bn, c.proc.pen), m = Bn.pMin / 100, nib = Bn.asp < 99, a = Bn.ang * Math.PI / 180; const F = v => v.toFixed(1); let d = '';
     const Lin = Bn.tIn / 100 * 7 * Math.max(4, Bn.size); const wd = q => { let f = D.f('size', q, .5); if (f < 1) f = m + (1 - m) * f; return Bn.size * f * (Lin ? Math.min(1, .1 + q.s / Lin) : 1) / 2; };
     if (!c.pv) { c.view.innerHTML = `<g opacity="${c.kind === 'ev' ? .55 : Bn.op / 100}"></g>`; c.pv = { g: c.view.firstChild, i: 0, el: null }; }
@@ -199,13 +204,27 @@ const PAINT = (() => {
     while (settled - pv.i > 90) { mk().setAttribute('d', chunk(pv.i, pv.i + 80)); pv.i += 80; if (pv.el) pv.g.appendChild(pv.el); } if (!pv.el) pv.el = mk();
     d = chunk(pv.i, pts.length); if (pts.length === 1) { const w = wd(pts[0]); d = `M${F(pts[0].x - w)} ${F(pts[0].y)}a${F(w)} ${F(w)} 0 1 1 ${F(2 * w)} 0a${F(w)} ${F(w)} 0 1 1 ${F(-2 * w)} 0Z`; } pv.el.setAttribute('d', d);
   }
-  const setOf = Bn => ({ smooth: Math.round(Bn.smooth * .5 + Bn.stream * .25), stab: Math.round(Math.min(100, Bn.stab * .7 + Bn.stream * .3)), simplify: Bn.simp, corner: Bn.corner, precision: Math.round(100 - Bn.simp * .8) });
-  const rawOf = c => { const r = c.proc.raw; let v = 0; return r.map((s, i) => { if (i) { const dt = Math.max(.5, s.T - r[i - 1].T); v += (Math.min(1, Math.hypot(s.x - r[i - 1].x, s.y - r[i - 1].y) / c.u / dt / 3.2) - v) * Math.min(1, dt / 45); } return [s.x, s.y, s.p, Math.round(v * 100) / 100, Math.round(s.tl * 100) / 100]; }); };
+  // the classic brush, live: the area the tip really sweeps, piece by piece
+  function previewFlash(c) {
+    const Bn = c.B, pts = c.proc.pts.concat(c.proc.lead(null)), n = pts.length, use = c.proc.pen && Bn.fPr, { sq, k } = SWEEP.shape(Bn); if (!n) return; const W = Bn.size / 2, an = SWEEP.angles(pts.map((q, i) => { const a = pts[Math.max(0, i - 2)], b = pts[Math.min(n - 1, i + 2)]; return { tl: q.tl, az: q.az, tw: q.tw, dx: b.x - a.x, dy: b.y - a.y }; }), Bn), at = i => ({ x: pts[i].x, y: pts[i].y, r: Math.max(.12 * c.u, W * (use ? SWEEP.pw(Bn, pts[i].p) : 1)), a: an[i] });
+    if (!c.pv) { c.view.innerHTML = `<g opacity="${Bn.op / 100}"></g>`; c.pv = { g: c.view.firstChild, i: 0, el: null }; } const pv = c.pv, mkp = () => { const e = document.createElementNS(NS, 'path'); e.setAttribute('fill', c.color); pv.g.appendChild(e); return e; }, run = (a, b) => { let s = ''; for (let i = Math.max(1, a); i < b; i++) s += SWEEP.piece(at(i - 1), at(i), sq, k); return s; };
+    while (c.proc.pts.length - pv.i > 70) { mkp().setAttribute('d', run(pv.i, pv.i + 61)); pv.i += 60; if (pv.el) pv.g.appendChild(pv.el); } if (!pv.el) pv.el = mkp(); pv.el.setAttribute('d', n === 1 ? SWEEP.piece(at(0), null, sq, k) : run(pv.i, n));
+  }
+  const setOf = Bn => Bn.fl ? { smooth: Math.round(Bn.fSm * .5), stab: 0, simplify: Math.round(Bn.fSm * .3), corner: Bn.corner, precision: 100, out: Bn.fSm } : ({ smooth: Math.round(Bn.smooth * .5 + Bn.stream * .25), stab: Math.round(Math.min(100, Bn.stab * .7 + Bn.stream * .3)), simplify: Bn.simp, corner: Bn.corner, precision: Math.round(100 - Bn.simp * .8) });
+  const rawOf = c => { const r = c.proc.raw; let v = 0; return r.map((s, i) => { if (i) { const dt = Math.max(.5, s.T - r[i - 1].T); v += (Math.min(1, Math.hypot(s.x - r[i - 1].x, s.y - r[i - 1].y) / c.u / dt / 3.2) - v) * Math.min(1, dt / 45); } return [s.x, s.y, s.p, Math.round(v * 100) / 100, Math.round(s.tl * 100) / 100, Math.round(s.az * 100) / 100, Math.round(s.tw)]; }); };
   const KEEP = ['size_p', 'size_v', 'size_t', 'size_w', 'size_r', 'pMin', 'pSm', 'simP', 'tIn', 'tOut', 'tMin', 'asp', 'ang', 'cap', 'curve'];
+  const KEEPF = ['fl', 'fShp', 'fFlat', 'ang', 'rotBy', 'fPr', 'fMin', 'fMax', 'fSen', 'fThr', 'pSm', 'curve', 'fTilt', 'fTiltS'];
   function finishVector(c) {
     let raw = rawOf(c); if (!raw.length) return; if (raw.length > 4000) { const k = raw.length / 3000; raw = raw.filter((p, i) => i === raw.length - 1 || Math.floor(i / k) !== Math.floor((i - 1) / k)); }
-    const b = {}; KEEP.forEach(k => b[k] = c.B[k]); const set = setOf(c.B), o = INK.build(raw, { set, u: c.u, width: c.B.size, color: c.color, pressure: c.proc.pen, brush: b }), pad = 2 * c.u, q = o.bbox, x0 = q.x0 - pad, y0 = q.y0 - pad, w = q.x1 - q.x0 + 2 * pad, h = q.y1 - q.y0 + 2 * pad;
-    DOC.addShape({ nameKey: 'shape.stroke', vb: `0 0 ${U.r2(w)} ${U.r2(h)}`, s: o.markup(x0, y0), x: x0 + w / 2, y: y0 + h / 2, w, h, op: c.B.op / 100, ink: { raw: raw.map(p => [U.r2(p[0] - x0), U.r2(p[1] - y0), Math.round(p[2] * 100) / 100, p[3], p[4]]), w: c.B.size, c: c.color, pr: c.proc.pen, u: c.u, set, b } }); DOC.select([]); lastKind = 'v';
+    const B0 = c.B, b = {}, set = setOf(B0), mode = B0.mode, t0 = performance.now(); (B0.fl ? KEEPF : KEEP).forEach(k => b[k] = B0[k]); const base = { set, u: c.u, width: B0.size, color: c.color, pressure: c.proc.pen, brush: b }; let o = INK.build(raw, base), at = {};
+    if (mode !== 'normal') { try { at = REGION.find(mode, o.bbox, [raw[0][0], raw[0][1]], c.u); } catch (e) { SAFE.report(e, 'paint-mode'); return U.toast(T('fm.fail')); } if (at.stop) return U.toast(T(at.stop)); if (at.rg) { o = INK.build(raw, Object.assign({ rg: at.rg }, base)); if (o.empty) return U.toast(T('fm.miss')); } }
+    const op = B0.op / 100, joined = B0.fl && B0.mrg && (mode === 'normal' || mode === 'fills') ? REGION.merge(o.d(), c.color, op) : null, q = joined ? REGION.boxOf(joined) : o.bbox, pad = 2 * c.u, x0 = q.x0 - pad, y0 = q.y0 - pad, w = q.x1 - q.x0 + 2 * pad, h = q.y1 - q.y0 + 2 * pad;
+    const it = DOC.make({ kind: 'shape', nameKey: 'shape.stroke', vb: `0 0 ${U.r2(w)} ${U.r2(h)}`, s: joined ? `<path d="${REGION.shift({ d: joined }, -x0, -y0).d}" fill="${c.color}"/>` : o.markup(x0, y0), x: x0 + w / 2, y: y0 + h / 2, w, h, op });
+    if (B0.fl && B0.mrg) it.fm = c.color;
+    if (!joined) { it.ink = { raw: raw.map(p => { const r = [U.r2(p[0] - x0), U.r2(p[1] - y0), Math.round(p[2] * 100) / 100, p[3], p[4]]; if (B0.fl && (p[5] || p[6])) r.push(p[5], p[6]); return r; }), w: B0.size, c: c.color, pr: c.proc.pen, u: c.u, set, b }; if (at.rg) it.ink.rg = REGION.shift(at.rg, -x0, -y0); }
+    const host = at.after || at.before, par = host && DOC.parentOf(host.id), list = DOC.listOf(par || null); if (par) TF.setFromUnit(it, TF.mul(TF.inv(DOC.parentMatrix(host)), TF.unitMatrix(it)));
+    if (host) list.splice(list.indexOf(host) + (at.after ? 1 : 0), 0, it); else list.push(it); if (par) DOC.fitAncestors(it.id);
+    stats.last = { ms: performance.now() - t0, anchors: o.info && o.info.anchors }; if (mode !== 'selection') DOC.select([]); DOC.commit(); DOC.emit('all'); lastKind = 'v';
   }
   /* erasing vectors: the eraser line becomes a mask on each shape it crosses. The shape itself stays whole and editable. */
   const eraseTarget = () => { const p = target(), s = DOC.selected()[0]; if (B.S.eraseOn === 'vector') return 'vector'; if (B.S.eraseOn === 'paint') return 'paint'; if (s) return s.kind === 'paint' ? 'paint' : 'vector'; return p && lastKind !== 'v' ? 'paint' : 'vector'; };
@@ -231,7 +250,7 @@ const PAINT = (() => {
     const t = ED.tool, b = isTool(t) && brush(t); if (!b || b.eng === 'v' || b.erase && eraseTarget() === 'vector') { if (ses) unmount(); return; } const it = target(); if (!it || DOC.isHidden(it)) { if (ses) unmount(); return; }
     if (ses && ses.fade) { drop(); } if (!ses || ses.id !== it.id) mount(it);
   }
-  function hover(e) { if (!ring) return; const b = isTool(ED.tool) && brush(); const on = b && e && e.pointerType !== 'touch' && !ED.panning; ring.classList.toggle('on', !!on); if (!on) return; const r = ED.stageRect(), d = Math.max(4, b.size * ED.vp.z), s = ring.style; s.width = d + 'px'; s.height = d * (b.eng === 'v' || b.tip === 'round' || b.tip === 'square' || b.tip === 'bristle' ? Math.max(.08, b.asp / 100) : 1) + 'px'; s.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px) translate(-50%,-50%) rotate(${b.rotBy === 'dir' ? 0 : b.ang}deg)`; s.borderRadius = b.tip === 'square' ? '2px' : '50%'; }
+  function hover(e) { if (!ring) return; const b = isTool(ED.tool) && eff(brush()), sh = b && b.fl && SWEEP.shape(b); const on = b && e && e.pointerType !== 'touch' && !ED.panning; ring.classList.toggle('on', !!on); if (!on) return; const r = ED.stageRect(), d = Math.max(4, b.size * ED.vp.z), s = ring.style; s.width = d + 'px'; s.height = d * (sh ? sh.k : b.eng === 'v' || b.tip === 'round' || b.tip === 'square' || b.tip === 'bristle' ? Math.max(.08, b.asp / 100) : 1) + 'px'; s.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px) translate(-50%,-50%) rotate(${sh ? (e && e.pointerType === 'pen' ? SWEEP.angles([{ tl: tiltOf(e)[0], az: tiltOf(e)[1], tw: e.twist || 0 }], b)[0] * 180 / Math.PI : b.ang) : b.rotBy === 'dir' ? 0 : b.ang}deg)`; s.borderRadius = (sh ? sh.sq : b.tip === 'square') ? '2px' : '50%'; }
   function init() {
     stage = document.getElementById('stage'); ovl = document.getElementById('ovl'); ring = document.createElement('div'); ring.id = 'brushRing'; ring.setAttribute('aria-hidden', 'true'); ovl.after(ring);
     const wrap = document.getElementById('canvasWrap'); wrap.addEventListener('pointermove', e => { if (isTool(ED.tool)) hover(e.target.closest('.dock,section,.btn') ? null : e); }); wrap.addEventListener('pointerleave', () => hover(null));
@@ -239,8 +258,10 @@ const PAINT = (() => {
     DOC.on(w => { if (w === 'all' || w === 'items') { if (ses) { const it = DOC.find(ses.id); if (!it) drop(); else { if (it.v !== ses.v) { if (cur) cancel(); reload(); } place(); } } if (w === 'all') refresh(); tidy(); } if (w === 'sel') refresh(); if (w === 'commit' && live().length) after(); });
     B.on(w => { if (w === 'use' || w === 'set') { if (!cur) refresh(); } }); setTimeout(sweepDB, 9000);
   }
+  // painting in the selection: the selection has to be seen while the brush is in the hand
+  const wantsSel = () => { const b = ED.tool === 'brush' && brush(); return !!b && b.eng === 'v' && b.mode === 'selection'; };
   return {
-    init, isTool, brush, down, move, up, cancel, reject, fingerPans, note, target, addLayer, clearLayer, mergeLayers, live, hit, markup, masked, asFile, prepare, pack, validPack, validItem, validEr, adopt, png, render, paintTo, heavy, persist, eraseTarget, unerase, stats, seen, hover, refresh, drop,
+    wantsSel, setOf, init, isTool, brush, down, move, up, cancel, reject, fingerPans, note, target, addLayer, clearLayer, mergeLayers, live, hit, markup, masked, asFile, prepare, pack, validPack, validItem, validEr, adopt, png, render, paintTo, heavy, persist, eraseTarget, unerase, stats, seen, hover, refresh, drop,
     versions: VER, isEmpty, has, on: f => subs.add(f), get busy() { return !!cur; }, get session() { return ses; }, get stroke() { return cur; }, pxToDoc, split, nested, alphaAt,
     memory: () => ({ session: ses ? ses.S.bytes() : 0, undo: heavy.bytes || 0, tips: TIPS.bytes(), versions: VER.size }), resetStats: () => Object.assign(stats, { strokes: 0, frames: 0, ms: 0, max: 0, lat: 0, latN: 0, samples: 0, merged: 0, predicted: 0, dabs: 0, px: 0, slow: 0 })
   };

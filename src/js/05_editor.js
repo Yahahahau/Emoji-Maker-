@@ -193,7 +193,7 @@ const ED = (() => {
         else { const y = toScr(0, g.y)[1]; h += `<line x1="0" y1="${y}" x2="${r.width}" y2="${y}" class="guide"/>`; }
       });
     }
-    const s = PAINT.isTool(tool) ? [] : DOC.selected().filter(i => !DOC.isHidden(i)); // no boxes and handles in the way of a brush
+    const s = PAINT.isTool(tool) && !PAINT.wantsSel() ? [] : DOC.selected().filter(i => !DOC.isHidden(i)); // no boxes and handles in the way of a brush
     // context: outline of the entered group
     const first = s[0], ctxG = first && DOC.parentOf(first.id);
     if (ctxG) h += outline(DOC.worldPoints(ctxG).slice(0, 4).map(([x, y]) => toScr(x, y)), 'stroke-dasharray="2 4" opacity=".55"');
@@ -920,7 +920,7 @@ const ED = (() => {
   function inkApply(it, patch, commit = true) {
     if (!it || !it.ink || it.geo) return false;
     const ink = it.ink = Object.assign({}, it.ink, patch);
-    const built = INK.build(ink.raw, { set: ink.set, u: ink.u, width: ink.w, color: ink.c, pressure: ink.pr, brush: ink.b });
+    const built = INK.build(ink.raw, { set: ink.set, u: ink.u, width: ink.w, color: ink.c, pressure: ink.pr, brush: ink.b, rg: ink.rg });
     const vb = it.vb.split(/[\s,]+/).map(Number), b = built.bbox, pad = 2 * ink.u;
     const nx0 = Math.min(vb[0], b.x0 - pad), ny0 = Math.min(vb[1], b.y0 - pad), nx1 = Math.max(vb[0] + vb[2], b.x1 + pad), ny1 = Math.max(vb[1] + vb[3], b.y1 + pad);
     if (nx0 < vb[0] - 1e-6 || ny0 < vb[1] - 1e-6 || nx1 > vb[0] + vb[2] + 1e-6 || ny1 > vb[1] + vb[3] + 1e-6) {
@@ -1114,7 +1114,7 @@ const ED = (() => {
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({
     init, fit, zoomAt, zoomTo, toDoc, toScr, viewCenter, drawOverlay, setTool, setOpt, SHAPES,
     setMode, applyMode, cancelMode, warpRes, setDeform, canDeform, nodeOp, toEditableShape,
-    get tool() { return tool; }, get drawLayer() { return drawLayer; }, get panning() { return spaceDown || !!(st && st.type === 'pan'); }, get mode() { return mode; }, get vp() { return vp; },
+    get tool() { return tool; }, redraw: () => drawOverlay(), get drawLayer() { return drawLayer; }, get panning() { return spaceDown || !!(st && st.type === 'pan'); }, get mode() { return mode; }, get vp() { return vp; },
     get busy() { return !!(st && ['move', 'resize', 'mscale', 'rotate', 'rotateM', 'skew', 'pinch', 'warp', 'persp', 'pivot', 'node', 'ctrl'].includes(st.type) && (st.type !== 'move' || st.moved)); },
     get nodeSelCount() { return nodeSel.size; },
     opts, pen, shapeOpt, inkApply, smoothItem, get multi() { return multiMode; }, set multi(v) { multiMode = v; emit('opts'); },

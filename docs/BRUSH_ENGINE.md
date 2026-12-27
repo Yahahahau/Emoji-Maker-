@@ -21,6 +21,21 @@ Everything lives in the existing editor. A paint layer is an ordinary item (`kin
 ## Techniques
 Even arc-length spacing, One-Euro-style noise filter, StreamLine (pull), stabilisation (average), taper, height-based grain (paper-fixed or brush-moving), flow per dab and opacity per stroke, per-hair bristles with ink running out, wet edge curve, pickup of layer colour, smudge that carries real pixels in a moving buffer, W3C blend formulas, undo by immutable versions sharing unchanged tiles. No new runtime library. perfect-freehand (MIT) was evaluated and not needed.
 
+## Classic Flash Brush (3.1)
+One vector preset in Inking. Files: `0525_a_sweep.js` (geometry), `0525_b_region.js` (painting modes), `tests/qa18.py`.
+
+- **Geometry.** The stroke is the exact area a flat tip (round, oval, square, flat, elliptical; any angle and flatness) passes over. Each path step enters its swept area into a fine distance grid; the zero line is followed and fitted with Béziers. Result: one closed filled path, loops merged, holes kept. Checked against thousands of stamped tips for 5 tips × 3 paths × 3 sizes.
+- **Three separate stages.** Raw movement (kept with the stroke), light stabilising while drawing (`stab`, 4 by default), smoothing after drawing (0-100, 50 by default).
+- **Pressure** changes the width in the geometry: on/off, minimum, maximum, sensitivity, curve, threshold, smoothing. Mouse and finger always use the set size.
+- **Tilt** turns the tip towards the pen, with adjustable strength. **Shift** keeps a line straight.
+- **Modes** (also for the other vector brushes): *Normal*; *Fills* cuts visible line art out of the new shape; *Behind* goes under everything touched; *Selection* keeps the part over selected shapes; *Inside* keeps the part in the fill under the first point, or only empty space when started there. The cut is a boolean operation on the path (paper.js, already in the app), not a mask, and is applied again when the stroke is re-made.
+- **Merge drawing** joins touching strokes of one colour. The movement data of merged strokes is dropped.
+- **Zoom.** Size grows with zoom, or stays the same on screen. Available for every brush.
+
+Differences from Flash: objects stay separate instead of cutting into each other on one layer. Line art means SVG strokes, pen strokes and the other inking brushes; classic strokes count as fills. *Inside* and *Selection* work on vector shapes, not on paint layers, and treat strongly see-through shades as part of the fill below. Lock Fill is not included. This follows documented behaviour; it was not compared with a running copy of Flash.
+
+Sources: Adobe Animate help (custom brushes; draw simple lines and shapes), Flash 8 Cookbook 1.19 for the modes. The Flash CS6 PDF could be read only in part, and not its brush chapter.
+
 ## What needs what
 | | Works | Note |
 |---|---|---|
@@ -54,4 +69,4 @@ Tested only in desktop Chrome with synthetic mouse, touch and pen events. **Not 
 `{ "format": "emoji-maker-brushes", "version": 1, "brushes": [{ id, name, cat, eng, ...settings that differ }], "assets": { id: { as: "tip"|"grain", png } } }`. Unknown settings are dropped and numbers are clamped.
 
 ## Tests
-`tests/qa17.py [dist|dist-sekai]`: 80/80 and 76/76. `tests/perf_brush.py` makes the table above. qa4 to qa16 pass.
+`tests/qa17.py [dist|dist-sekai]`: 80/80 and 76/76. `tests/perf_brush.py` makes the table above. qa4 to qa16 pass. `tests/qa18.py`: 46/46 on both builds.

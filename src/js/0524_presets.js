@@ -12,14 +12,16 @@ const BRUSH = (() => {
     op: [100, 1, 100, 1, '%'], flow: [100, 1, 100, 1, '%'], wet: P, rim: A, cut: P, air: P,
     cH: P, cS: P, cL: P, sH: P, sS: P, sL: P, mPull: P, mDil: P, mLoad: P,
     bN: [44, 6, 140, 1, ''], bW: [40, 10, 100, 1, '%'], bSplit: [50, 0, 100, 1, '%'], bVar: [12, 0, 100, 1, '%'], bDry: P,
-    sStr: [80, 5, 100, 1, '%'], sMix: P, pMin: [8, 0, 100, 1, '%'], simp: [45, 0, 100, 1, '%']
+    sStr: [80, 5, 100, 1, '%'], sMix: P, pMin: [8, 0, 100, 1, '%'], simp: [45, 0, 100, 1, '%'],
+    // classic brush: flatness, smoothing after drawing, pressure → width, tilt
+    fFlat: [0, 0, 95, 1, '%'], fSm: [50, 0, 100, 1, ''], fMin: [10, 1, 100, 1, '%'], fMax: [100, 10, 300, 1, '%'], fSen: [50, 0, 100, 1, ''], fThr: [0, 0, 90, 1, '%'], fTiltS: [60, 0, 100, 1, '%']
   };
   const TARGETS = ['size', 'op', 'flow', 'sp', 'scat', 'rot', 'grain', 'col'], SOURCES = ['p', 'v', 't', 'w', 'r'];
   TARGETS.forEach(t => SOURCES.forEach(s => F[t + '_' + s] = A));
-  const ENUM = { rotBy: ['fixed', 'dir', 'tilt', 'twist', 'random'], gMode: ['paper', 'brush'], gBlend: ['height', 'multiply', 'subtract'], blend: RASTER.MODES, cap: ['round', 'flat'], eng: ['r', 'v', 's'] };
-  const BOOL = { build: true, catchUp: true, simP: false, tipCol: false, erase: false };
+  const ENUM = { rotBy: ['fixed', 'dir', 'tilt', 'twist', 'random'], gMode: ['paper', 'brush'], gBlend: ['height', 'multiply', 'subtract'], blend: RASTER.MODES, cap: ['round', 'flat'], eng: ['r', 'v', 's'], fShp: ['round', 'oval', 'square', 'flat', 'ellipse'], mode: ['normal', 'fills', 'behind', 'selection', 'inside'] };
+  const BOOL = { build: true, catchUp: true, simP: false, tipCol: false, erase: false, fl: false, fPr: true, fTilt: false, zs: true, mrg: false };
   const CATS = ['sketch', 'ink', 'paint', 'texture', 'air', 'fx', 'erase', 'smudge', 'mine'];
-  const DEF = Object.assign({ tip: 'round', grain: 'none', curve: [.33, .33, .67, .67], eng: 'r', rotBy: 'fixed', gMode: 'paper', gBlend: 'height', blend: 'normal', cap: 'round' }, BOOL); Object.keys(F).forEach(k => DEF[k] = F[k][0]);
+  const DEF = Object.assign({ tip: 'round', grain: 'none', curve: [.33, .33, .67, .67], eng: 'r', rotBy: 'fixed', gMode: 'paper', gBlend: 'height', blend: 'normal', cap: 'round', fShp: 'round', mode: 'normal' }, BOOL); Object.keys(F).forEach(k => DEF[k] = F[k][0]);
 
   /* ---- built-in brushes ---- [id, category, English, Thai, settings] */
   const pencil = { grain: 'paper', size_p: 45, op_p: 60, grain_p: 85, size_t: 70, op_t: -45, sp: 6, stream: 12, smooth: 80 };
@@ -33,6 +35,7 @@ const BRUSH = (() => {
     ['chalk', 'sketch', 'Chalk', 'ชอล์ก', { size: 30, tip: 'chalkbar', grain: 'chalk', gScale: 150, gDepth: 100, gCon: 78, sp: 6, rotBy: 'dir', rotJ: 3, flow: 46, grain_p: 70, size_p: 20, asp: 74, op: 95 }],
     ['sketchtex', 'sketch', 'Textured Sketch', 'แปรงร่างมีลาย', { size: 18, hard: 50, asp: 42, ang: 40, grain: 'fiber', gScale: 120, gDepth: 90, gCon: 66, sp: 5, flow: 50, size_p: 50, grain_p: 80, rough: 30 }],
 
+    ['classicflash', 'ink', 'Classic Flash Brush', 'พู่กัน Flash คลาสสิก', { eng: 'v', fl: true, size: 16, stream: 0, stab: 4, smooth: 90, corner: 55, pSm: 45 }],
     ['monoline', 'ink', 'Monoline', 'เส้นเท่ากัน', { eng: 'v', size: 8, stream: 30, stab: 25, simp: 45 }],
     ['technical', 'ink', 'Technical Pen', 'ปากกาเขียนแบบ', { eng: 'v', size: 4, stream: 18, stab: 10, corner: 90, simp: 25, cap: 'flat' }],
     ['fineliner', 'ink', 'Fineliner', 'ปากกาหัวเข็ม', { eng: 'v', size: 3, stream: 22, stab: 12, size_p: 22, size_v: -14, simp: 35, pMin: 40 }],

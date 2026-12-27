@@ -436,7 +436,7 @@ const UI = (() => {
   }
   // colour swatch button → opens Color Studio (no native colour input anywhere)
   function inkHTML(it) {
-    const k = it.ink, cur = INK.presetOf(k.set);
+    const k = it.ink, cur = INK.presetOf(k.set); if (k.b && k.b.fl) return `<div class="mrow"><label>${esc(T('ink.color'))}</label>${cbtn('ink', k.c, T('ink.color'))}</div>${STUDIO.inkPanel(it)}<span class="note">${esc(T('fm.inkNote'))}</span>`;
     return `<div class="mrow"><label>${esc(T('ink.color'))}</label>${cbtn('ink', k.c, T('ink.color'))}</div>
       ${SL.html({ variant: 'size', label: T('ink.width'), attrs: 'data-f="inkW"', value: k.w, min: 0.5, max: 60, step: 0.5, def: 8, compact: true })}
       <span class="lbl2">${esc(T('pen.smoothing'))}</span>

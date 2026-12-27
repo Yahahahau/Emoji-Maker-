@@ -23,7 +23,13 @@ box = lambda x, y, w, h, r=2.5, o='': f'<rect{o} fill="currentColor" x="{x}" y="
 dot = lambda x, y, r, o='': f'<circle{o} fill="currentColor" cx="{x}" cy="{y}" r="{r}"/>'
 H = ' opacity=".5"'
 half = lambda s: f'<g opacity=".5">{s}</g>'
+BAR = lambda d, w=4: line(d, w)
 OWN = dict(
+  mNormal=dot(12, 12, 8.500, H) + BAR('M3.500 15c4-4.500 6.500 1 10-2 2-1.700 4-3.500 7-4'),
+  mBehind=BAR('M2.500 15c1.500-1.700 2-2 3-2.200M19 9.600c1-.4 1.700-.5 2.500-.6').replace('stroke-width="4"', 'stroke-width="4" opacity=".5"') + dot(12, 12, 7.500),
+  mInside='<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.800"/>' + dot(12, 12, 8, ' opacity=".35"') + BAR('M7.500 14.500c2.500-2 4 .5 6-1.500 1-1 1.800-1.800 3-2.300', 3.6),
+  mFills=dot(12, 12, 8.500, ' opacity=".35"') + BAR('M8 14.500c2.500-2 4 .3 6-1.600 1-1 1.500-1.500 2.500-2', 3.6) + '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.200" stroke-dasharray="0"/>' + BAR('M2.500 17.500 4 16.500M20.500 7.800l1.500-.6', 2.4),
+  mSelect='<rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-dasharray="3.200 2.800" stroke-linecap="round"/>' + BAR('M7 15c2.500-2.500 4 .5 6-1.700 1.200-1.300 2-2.300 4-2.800', 3.8),
   smudge='<path opacity=".5" fill="currentColor" d="M2 18.300c0-3 3-3.600 6.200-4.300 2.500-.6 4.300-1.500 4.300-3l6.500 1.200c.6 3.800-2.600 6-6.600 7.200-4.800 1.500-10.400 1.700-10.400-1.100"/><path fill="currentColor" d="M12.200 11.800V4.600a2.600 2.600 0 0 1 5.200 0v3.300l2.300.9c1.200.5 1.900 1.700 1.700 3l-.3 2.300a3.400 3.400 0 0 1-3.400 3h-2.500c-1.900 0-3-1.300-3-2.900z"/>',
   studio=line('M4 7h5M15 7h5M4 17h9M19 17h1', 2, H) + dot(12, 7, 2.900) + dot(16, 17, 2.900) + line('M4 12h16', 2, H) + dot(7.500, 12, 2.900),
   brushPlus='@brush' + line('M18.500 14.500v6M15.500 17.500h6', 2),
