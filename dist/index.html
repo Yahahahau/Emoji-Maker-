@@ -895,6 +895,26 @@ input,textarea{font-family:var(--font)}
   [data-theme=comic]{--card1:0 0 0 2px #1b1b1b,1px 3px 0 1.5px #1b1b1b;--card3:0 0 0 2.5px #1b1b1b;--ctaSh:0 0 0 1.5px #1b1b1b,0 2px 0 1.5px #1b1b1b}
   [data-theme=comic] #topbar{gap:8px;padding:0 2px}
 }
+
+/* ---- low-detail bitmap shown while zooming (054_lod.js) ---- */
+#lod{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;visibility:hidden}
+#lod.on{visibility:visible;will-change:transform}
+/* SVG filters are drawn by the CPU on iPad: handles go without the soft shadow on touch screens */
+.touch #overlay *{filter:none!important}
+
+/* ---- full-screen picture (press and hold to save) ---- */
+#picView{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);opacity:0;transition:opacity var(--t1)}
+#picView.show{opacity:1}
+.pvBar{display:flex;align-items:center;gap:var(--s3);padding:calc(var(--s2) + var(--safeT)) var(--s3) var(--s2);flex:none}
+.pvBar p{margin:0;font-size:var(--fs3);font-weight:600;color:var(--ink2);min-width:0}
+.pvStage{flex:1;min-height:0;display:grid;place-items:center;padding:var(--s4) var(--s4) calc(var(--s4) + var(--safeB))}
+.pvStage img,.spImg img{-webkit-touch-callout:default!important;-webkit-user-select:auto!important;user-select:auto!important;pointer-events:auto;touch-action:auto!important}
+.pvStage img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;transform:scale(.9);transition:transform var(--t3) var(--ease)}
+#picView.show img{transform:none}
+.spLink{margin-top:var(--s4);padding:var(--s3);border-radius:var(--r2);background:var(--surface2)}
+.spLink b{font-size:var(--fs3)}.spLink .note{margin:4px 0 var(--s3)}
+a.btn{text-decoration:none}
+.modal:focus{outline:0}
 </style>
 </head>
 <body>
@@ -942,10 +962,10 @@ input,textarea{font-family:var(--font)}
         <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect class="ck" width="8" height="8" fill="#eef0f5"/><rect class="ck" x="8" y="8" width="8" height="8" fill="#eef0f5"/></pattern>
         <pattern id="gridP" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".10" stroke-width=".6"/></pattern>
         <pattern id="gridP4" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".22" stroke-width="1"/></pattern>
-        <filter id="abShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0b1430" flood-opacity=".16"/></filter>
       </defs>
       <g id="vp">
-        <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)" filter="url(#abShadow)"/>
+        <path id="abShadow" d="M-3 4h518v516H-3z" fill="#0b1430" fill-opacity=".05"/><path d="M0 6h512v510H0z" fill="#0b1430" fill-opacity=".07"/>
+        <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)"/>
         <g id="items"></g>
         <g id="fxLayer" pointer-events="none"></g>
         <g id="gridLayer" pointer-events="none"><rect id="gr1" width="512" height="512" fill="url(#gridP)"/><rect id="gr2" width="512" height="512" fill="url(#gridP4)"/></g>
@@ -1667,6 +1687,9 @@ I18N.add('th', {
 
 /* strings added in 2.0 */
 I18N.add('en', {
+  'sp.full': 'Full-screen picture', 'sp.backApp': 'Back', 'sp.hold': 'Press and hold the picture to save it', 'sp.hintTouch': 'Press and hold the picture, then choose Save to Photos or Download image.',
+  'sp.linkT': 'Holding does nothing? Use a link', 'sp.linkD': 'Uploads the picture to Sekai. Anyone who has the link can open it.', 'sp.linkGo': 'Create picture link', 'sp.linkBusy': 'Uploading…', 'sp.linkOk': 'Link ready. Open it in your browser, then hold the picture or use the menu to download.', 'sp.linkOpen': 'Open picture', 'sp.linkCopy': 'Copy link', 'sp.linkCopied': 'Link copied', 'sp.linkFail': 'Sekai did not return a link. Check your connection and try again, or use Full-screen picture.', 'sp.linkRetry': 'Try again',
+  'sp.pageT': 'Other way: replace the app with the picture', 'sp.pageD': 'Closes the editor and shows only the picture file. Your emoji will be gone unless you copied its Project JSON first.', 'sp.pageGo': 'Close editor and show picture',
   'nav.lib': 'Parts', 'th.title': 'Theme', 'th.now': 'Theme: {n}', 'th.sunny': 'Sunny', 'th.candy': 'Candy', 'th.comic': 'Comic', 'th.matcha': 'Matcha', 'th.studio': 'Studio', 'th.midnight': 'Midnight', 'th.arcade': 'Arcade', 'th.auto': 'Match device',
   'dice.go': 'Random face', 'dice.short': 'Random', 'st.title': 'Pick a face to start', 'st.blank': 'Blank artboard', 'st.replaced': 'Replaced your emoji', 'st.newNote': 'Your current emoji is kept in Version history.',
   'tpl.cool': 'Cool', 'tpl.cat': 'Royal cat', 'tpl.love': 'In love', 'tpl.star': 'Starry', 'tpl.sad': 'Teary', 'tpl.angry': 'Furious', 'tpl.cowboy': 'Cowboy', 'tpl.dizzy': 'Dizzy', 'tpl.party': 'Party', 'tpl.nerd': 'Genius', 'tpl.sleepy': 'Sleepy', 'tpl.flower': 'Blossom',
@@ -1676,6 +1699,9 @@ I18N.add('en', {
   'io.pasteJson': 'Paste project code', 'io.pasteNote': 'Paste the project code you copied from Export → Project JSON.', 'io.pasteOpen': 'Open project', 'set.look': 'Theme'
 });
 I18N.add('th', {
+  'sp.full': 'เปิดรูปเต็มจอ', 'sp.backApp': 'กลับ', 'sp.hold': 'กดค้างที่รูปเพื่อบันทึก', 'sp.hintTouch': 'กดค้างที่รูป แล้วเลือกบันทึกไปยังรูปภาพ หรือดาวน์โหลดรูปภาพ',
+  'sp.linkT': 'กดค้างแล้วไม่มีอะไรขึ้น? ใช้ลิงก์แทน', 'sp.linkD': 'จะอัปรูปไปที่ Sekai ใครมีลิงก์ก็เปิดดูได้', 'sp.linkGo': 'สร้างลิงก์รูป', 'sp.linkBusy': 'กำลังอัปโหลด…', 'sp.linkOk': 'ได้ลิงก์แล้ว เปิดในเบราว์เซอร์ แล้วกดค้างที่รูปหรือใช้เมนูเพื่อดาวน์โหลด', 'sp.linkOpen': 'เปิดรูป', 'sp.linkCopy': 'คัดลอกลิงก์', 'sp.linkCopied': 'คัดลอกลิงก์แล้ว', 'sp.linkFail': 'Sekai ไม่ส่งลิงก์กลับมา เช็กเน็ตแล้วลองใหม่ หรือใช้ เปิดรูปเต็มจอ', 'sp.linkRetry': 'ลองใหม่',
+  'sp.pageT': 'อีกวิธี: ปิดแอปแล้วโชว์รูปแทน', 'sp.pageD': 'จะปิดหน้าแก้ไขแล้วเหลือแค่ไฟล์รูป อิโมจิที่ทำอยู่จะหาย ถ้ายังไม่ได้คัดลอก Project JSON ไว้', 'sp.pageGo': 'ปิดหน้าแก้ไขแล้วโชว์รูป',
   'nav.lib': 'ชิ้นส่วน', 'th.title': 'ธีม', 'th.now': 'ธีม: {n}', 'th.sunny': 'แดดจ้า', 'th.candy': 'ลูกกวาด', 'th.comic': 'คอมิก', 'th.matcha': 'มัทฉะ', 'th.studio': 'สตูดิโอ', 'th.midnight': 'เที่ยงคืน', 'th.arcade': 'อาร์เคด', 'th.auto': 'ตามเครื่อง',
   'dice.go': 'สุ่มหน้า', 'dice.short': 'สุ่ม', 'st.title': 'เลือกหน้าเริ่มต้น', 'st.blank': 'เริ่มจากว่าง', 'st.replaced': 'แทนที่อิโมจิเดิมแล้ว', 'st.newNote': 'อิโมจิตัวปัจจุบันยังเก็บไว้ในประวัติเวอร์ชัน',
   'tpl.cool': 'เท่', 'tpl.cat': 'แมวราชา', 'tpl.love': 'ตกหลุมรัก', 'tpl.star': 'ตาเป็นดาว', 'tpl.sad': 'น้ำตาคลอ', 'tpl.angry': 'โมโห', 'tpl.cowboy': 'คาวบอย', 'tpl.dizzy': 'มึน', 'tpl.party': 'ปาร์ตี้', 'tpl.nerd': 'อัจฉริยะ', 'tpl.sleepy': 'ง่วง', 'tpl.flower': 'ดอกไม้',
@@ -3956,6 +3982,52 @@ const INK = (() => {
   return { PRESETS, KEYS, params, presetOf, Stabilizer, resample, corners, refine, fitCubic, build, smoothSub, segsD };
 })();
 
+/* ===== Low-detail stand-in for zooming and panning =====
+   Redrawing a full SVG (gradients, grid, shadows, handles) at every zoom step is what makes iPads stutter.
+   While idle the artboard is painted once into a bitmap; during a gesture the SVG is hidden and only that bitmap is
+   moved by the GPU. The sharp SVG comes back when the gesture ends. The bitmap leaves out the fine grid and the handles. */
+const LOD = (() => {
+  const coarse = matchMedia('(pointer:coarse)').matches, MAX = coarse ? 1280 : 1600;
+  let cv = null, box = null, res = 1, fresh = false, on = false, timer = 0, job = 0, hideT = 0;
+  function init(after) {
+    cv = document.createElement('canvas'); cv.id = 'lod'; cv.setAttribute('aria-hidden', 'true'); after.after(cv);
+    DOC.on(w => { if (w !== 'sel') stale(); }); I18N.on(() => { }); schedule(600);
+  }
+  function stale() { fresh = false; job++; schedule(380); }
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(build, ms); }
+  function area() {
+    const vis = DOC.items.filter(i => !i.hide), a = vis.length ? DOC.aabb(vis) : { x0: 0, y0: 0, x1: DOC.W, y1: DOC.H }, P = 6, L = 640;
+    const x0 = Math.max(-L, Math.min(0, a.x0) - P), y0 = Math.max(-L, Math.min(0, a.y0) - P), x1 = Math.min(DOC.W + L, Math.max(DOC.W, a.x1) + P), y1 = Math.min(DOC.H + L, Math.max(DOC.H, a.y1) + P);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  async function build() {
+    if (!cv) return; if (on || ED.interacting() || document.hidden) return schedule(300);
+    const my = ++job, b = area(), s = Math.min(MAX / Math.max(b.w, b.h), 3), W = Math.round(b.w * s), H = Math.round(b.h * s);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${W}" height="${H}">${DOC.items.map(i => R.full(i, 'lod')).join('')}</svg>`;
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
+    try {
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      if (my !== job || on) return;
+      cv.width = W; cv.height = H; const c = cv.getContext('2d');
+      c.setTransform(s, 0, 0, s, -b.x * s, -b.y * s);
+      const o = ED.opts; c.fillStyle = o.bg === 'dark' ? '#2b2838' : '#fff'; c.fillRect(0, 0, DOC.W, DOC.H);
+      if (o.bg !== 'white' && o.bg !== 'dark') { c.fillStyle = '#eef0f5'; for (let y = 0; y < DOC.H; y += 8) for (let x = (y / 8 % 2) * 8; x < DOC.W; x += 16) c.fillRect(x, y, 8, 8); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(img, 0, 0, W, H); c.setTransform(s, 0, 0, s, -b.x * s, -b.y * s);
+      const line = getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || '#2456e6';
+      if (o.grid) { c.globalAlpha = .2; c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); for (let k = o.gridSize * 4; k < DOC.W; k += o.gridSize * 4) { c.moveTo(k, 0); c.lineTo(k, DOC.H); c.moveTo(0, k); c.lineTo(DOC.W, k); } c.stroke(); }
+      c.globalAlpha = .45; c.strokeStyle = line; c.lineWidth = 1.2; c.strokeRect(0, 0, DOC.W, DOC.H); c.globalAlpha = 1;
+      box = b; res = s; fresh = true;
+    } catch (e) { fresh = false; } finally { URL.revokeObjectURL(url); }
+  }
+  // sharp enough for this zoom? (a plain pan at a very high zoom keeps the real SVG, which only slides)
+  const usable = (z, zooming) => fresh && (zooming || z * Math.min(devicePixelRatio || 1, 2) / res < 2.2);
+  function move(vp) { cv.style.transform = `translate3d(${vp.tx + box.x * vp.z}px,${vp.ty + box.y * vp.z}px,0) scale(${vp.z / res})`; }
+  function show(vp) { cancelAnimationFrame(hideT); on = true; move(vp); cv.classList.add('on'); }
+  // keep covering for two frames, so the SVG is painted before the bitmap goes away
+  function hide() { if (!on) return; on = false; hideT = requestAnimationFrame(() => { hideT = requestAnimationFrame(() => { cv.classList.remove('on'); if (!fresh) schedule(200); }); }); }
+  return { init, stale, usable, show, move, hide, build, get on() { return on; }, get fresh() { return fresh; }, get res() { return res; } };
+})();
+
 /* ===== Cursor manager =====
    Uses the supplied SVG cursor files (embedded as #cursor-data, built by cursors_build.py).
    - Mouse / trackpad (incl. iPad with a pointer device): CSS cursors rasterised from the SVGs at
@@ -4250,7 +4322,7 @@ const THEME = (() => {
   const active = () => pref === 'auto' ? (dark.matches ? 'midnight' : 'sunny') : pref;
   function apply() {
     const id = active(); document.documentElement.dataset.theme = id; MOTION.tune(list.find(t => t[0] === id)[1]);
-    requestAnimationFrame(() => MOTION.scan());
+    requestAnimationFrame(() => { MOTION.scan(); if (typeof LOD !== 'undefined') LOD.stale(); });
   }
   // a disc in the new theme's colours grows from the tapped spot, the theme changes underneath, the disc fades.
   // (Plain elements on purpose: the View Transition API crashed Chrome when themes were switched quickly.)
@@ -4452,21 +4524,25 @@ const ED = (() => {
     cancelAnimationFrame(vpRaf); vpRaf = 0; clearTimeout(vpIdle); vpIdle = 0;
     vpG.setAttribute('transform', `translate(${vp.tx} ${vp.ty}) scale(${vp.z})`);
     VPC.z = vp.z; VPC.tx = vp.tx; VPC.ty = vp.ty;
-    if (vpFast) { vpFast = false; stage.style.transform = ovl.style.transform = ''; stage.classList.remove('vp-fast'); }
+    if (vpFast) { vpFast = false; stage.style.transform = ovl.style.transform = stage.style.opacity = ovl.style.opacity = ''; stage.classList.remove('vp-fast'); LOD.hide(); }
     drawOverlay(); emit('zoom');
   }
   function applyVP() { commitVP(); }
   function liveVP() {
     if (lift) { endLift(); if (st) st.lift = null; }
-    // wheel/trackpad has no end event: settle after a short pause; touch gestures settle on release
-    clearTimeout(vpIdle); vpIdle = setTimeout(commitVP, pointers.size ? 400 : 160);
+    // wheel/trackpad has no end event: settle after a short pause. With fingers down nothing is redrawn until they lift
+    // (a redraw in the middle of a slow pinch was itself a visible hitch).
+    clearTimeout(vpIdle); vpIdle = setTimeout(commitVP, pointers.size ? 2500 : 160);
     if (vpRaf) return;
     vpRaf = requestAnimationFrame(() => {
       vpRaf = 0;
-      const s = vp.z / VPC.z;
-      if (!vpFast) { vpFast = true; stage.classList.add('vp-fast'); }
-      stage.style.transform = ovl.style.transform = `translate(${vp.tx - s * VPC.tx}px,${vp.ty - s * VPC.ty}px) scale(${s})`;
-      emit('zoom');
+      const s = vp.z / VPC.z, zooming = Math.abs(s - 1) > .002;
+      if (!vpFast) { vpFast = true; emit('zoomstart'); }
+      if (!LOD.on && LOD.usable(vp.z, zooming)) { LOD.show(vp); stage.style.opacity = 0; stage.style.transform = ''; stage.classList.remove('vp-fast'); }
+      const t = `translate(${vp.tx - s * VPC.tx}px,${vp.ty - s * VPC.ty}px) scale(${s})`;
+      if (LOD.on) LOD.move(vp); else { stage.classList.add('vp-fast'); stage.style.transform = t; }
+      if (LOD.on && zooming) ovl.style.opacity = 0; else ovl.style.transform = t;
+      emit('zooming');
     });
   }
   const rect = () => (wrap || stage).getBoundingClientRect();
@@ -4510,8 +4586,10 @@ const ED = (() => {
   const toParent = (it, x, y) => TF.ap(TF.inv(PM(it)), x, y);
   const scrOf = (it, x, y) => { const [a, b] = TF.ap(PM(it), x, y); return toScr(a, b); };   // parent-space -> screen
   // ids under the pointer from the innermost element outwards
+  let retarget = null;
+  const targetOf = e => retarget && retarget.e === e ? retarget.at : e.target;
   function chainAt(e) {
-    const out = []; let n = e.target.closest && e.target.closest('[data-id]');
+    const tg = targetOf(e), out = []; let n = tg.closest && tg.closest('[data-id]');
     while (n && n.id !== 'items') { if (n.dataset && n.dataset.id) out.push(n.dataset.id); n = n.parentNode; }
     return out;
   }
@@ -4825,7 +4903,9 @@ const ED = (() => {
   let lastChain = [];
   function onDown(e) {
     if (e.button === 2) return;
-    if (vpFast && !pointers.size) commitVP();
+    retarget = null;
+    if (glide) { glide.stop(); glide = null; }
+    if (vpFast && !pointers.size) { commitVP(); retarget = { e, at: document.elementFromPoint(e.clientX, e.clientY) || e.target }; }  // the SVG has just moved: look again at what is under the finger
     lastChain = chainAt(e);
     UI.closeFloating();
     stage.setPointerCapture(e.pointerId);
@@ -4841,7 +4921,7 @@ const ED = (() => {
       penPoint(dx, dy, e); drawPenPreview(); return;
     }
     if (tool === 'shape') { st = { type: 'shape', p0: [dx, dy], p1: [dx, dy] }; return; }
-    const hEl = e.target.closest && e.target.closest('[data-h]');
+    const hEl = targetOf(e).closest && targetOf(e).closest('[data-h]');
     if (hEl) { startHandle(hEl.dataset.h, e, dx, dy); if (st) { st.h = hEl.dataset.h; lockCursor(st.type === 'move' ? 'grabbing' : handleCursor(hEl.dataset.h), e); drawOverlay(); } return; }
     if (mode === 'nodes') {
       const nit = single();
@@ -5350,7 +5430,7 @@ const ED = (() => {
     const g4 = opts.gridSize * 4, p4 = document.getElementById('gridP4'); p4.setAttribute('width', g4); p4.setAttribute('height', g4); p4.firstElementChild.setAttribute('d', `M${g4} 0H0V${g4}`);
     document.getElementById('artboard').setAttribute('fill', opts.bg === 'white' ? '#fff' : opts.bg === 'dark' ? '#2b2838' : 'url(#checker)');
     document.getElementById('canvasWrap').classList.toggle('bg-dark', opts.bg === 'dark');
-    document.documentElement.classList.toggle('reduce', !!opts.reduce);
+    document.documentElement.classList.toggle('reduce', !!opts.reduce); LOD.stale();
     emit('opts');
   }
 
@@ -5456,7 +5536,7 @@ const ED = (() => {
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; if (!st) setStageCursor(tool === 'hand' ? 'grab' : tool === 'pen' ? 'draw' : tool === 'shape' ? 'cross' : 'select'); } });
     new ResizeObserver(U.debounce(() => { if (!api.userZoomed) fit(); else drawOverlay(); emit('resize'); }, 50)).observe(wrap);
-    setOpt('grid', opts.grid);
+    setOpt('grid', opts.grid); LOD.init(ovl);
     DOC.on(w => {
       if (w === 'sel' || w === 'all') { const it = single(); if (mode !== 'free' && mode !== 'skew' && (!it || !modeSnap || it.id !== modeSnap.id)) applyMode(true); }
       if (w !== 'commit') drawOverlay();
@@ -6016,29 +6096,31 @@ const RIPPLE = (() => {
 const SHEET = (() => {
   const EXTRA = 60;               // the panel continues below the screen edge, so overshoot never shows a gap
   let cur = null, onClose = null, onRest = null;
+  // inline !important: some hosts add their own !important rules for panel height and visibility
+  const css = (p, k, v) => v === '' ? p.style.removeProperty(k) : p.style.setProperty(k, v, 'important');
   const st = new Map();           // panel -> {y, H, half, spring}
   const bg = () => document.getElementById('sheetBg');
   function measure(p) {
     const vh = innerHeight, lib = p.id === 'library';
     const H = Math.max(200, vh - 62), half = Math.min(H, lib ? (vh <= 820 ? Math.min(vh * .62, 560) : Math.min(vh * .56, 600)) : Math.min(vh * .54, 560));
     const s = st.get(p) || { y: H + EXTRA, snap: 'closed' }; Object.assign(s, { H, half: Math.round(half) }); st.set(p, s);
-    p.style.height = H + EXTRA + 'px';
+    css(p, 'height', H + EXTRA + 'px');
     return s;
   }
   const yOf = (s, snap) => snap === 'full' ? 0 : snap === 'half' ? s.H - s.half : s.H + EXTRA;
   function put(p, s, y) {
-    s.y = y; p.style.transform = `translateY(${y.toFixed(2)}px)`;
+    s.y = y; css(p, 'transform', `translateY(${y.toFixed(2)}px)`);
     if (p === cur) bg().style.opacity = U.clamp((s.H - y) / s.half, 0, 1);
   }
-  const pad = (p, s, y) => { p.style.paddingBottom = EXTRA + Math.max(0, y) + 'px'; };
+  const pad = (p, s, y) => { css(p, 'padding-bottom', EXTRA + Math.max(0, y) + 'px'); };
   function go(p, snap, v = 0) {
     const s = st.get(p) || measure(p); s.spring && s.spring.stop();
     s.snap = snap; const to = yOf(s, snap);
     if (snap === 'closed') p.classList.remove('open'); else { p.classList.add('open'); if (to < s.y) pad(p, s, to); }
-    p.classList.add('moving');
+    p.classList.add('moving'); css(p, 'visibility', 'visible');
     s.spring = MOTION.spring({
       from: s.y, to, v, dur: snap === 'closed' ? .34 : .42, b: snap === 'closed' ? 0 : Math.min(.32, MOTION.bounce), step: y => put(p, s, y),
-      done: () => { p.classList.remove('moving'); s.spring = null; if (snap === 'closed') { p.style.paddingBottom = ''; } else pad(p, s, to); }
+      done: () => { p.classList.remove('moving'); s.spring = null; if (snap === 'closed') { css(p, 'padding-bottom', ''); css(p, 'visibility', 'hidden'); } else pad(p, s, to); }
     });
     if (snap !== 'closed' && onRest) onRest(p, s.H - to);
   }
@@ -6049,7 +6131,7 @@ const SHEET = (() => {
   }
   function close(v = 0) { if (!cur) return; const p = cur; cur = null; go(p, 'closed', v); const b = bg(); b.classList.remove('show'); b.style.opacity = ''; }
   // desktop layout: remove everything the sheets set inline
-  function reset() { cur = null; bg().classList.remove('show'); bg().style.opacity = ''; st.forEach((s, p) => { s.spring && s.spring.stop(); p.classList.remove('open', 'moving'); p.style.transform = p.style.height = p.style.paddingBottom = ''; }); st.clear(); }
+  function reset() { cur = null; bg().classList.remove('show'); bg().style.opacity = ''; st.forEach((s, p) => { s.spring && s.spring.stop(); p.classList.remove('open', 'moving'); ['transform', 'height', 'padding-bottom', 'visibility'].forEach(k => css(p, k, '')); }); st.clear(); }
   function init(handlers) {
     onClose = handlers.close; onRest = handlers.rest;
     document.querySelectorAll('.grabZone').forEach(g => {
@@ -7416,10 +7498,17 @@ const UI = (() => {
     document.documentElement.classList.toggle('touch', mq('(pointer:coarse)'));
     I18N.apply(); hydrateIcons();
     initLayout(); renderLib(); initLib(); initInspector(); initLayers(); initCtx(); initTools(); initTop(); MOTION.watch();
+    document.addEventListener('keydown', e => {
+      const t = e.target.closest && e.target.closest('[role=tablist] button'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!t || !d) return;
+      const box = t.closest('[role=tablist]'), all = $$('button', box), i = (all.indexOf(t) + d + all.length) % all.length, id = box.id, cls = box.className;
+      e.preventDefault(); all[i].click(); const now = id ? $('#' + id) : $(`#catNav .${cls.split(' ')[0]}`), n = now && $$('button', now)[i]; if (n) n.focus({ preventScroll: true });
+    });
     I18N.on(relocalize);
     DOC.on(w => { refreshAll(); if ((w === 'commit' || w === 'sel' || w === 'all') && inspTab === 'layers') renderLayers(); });
     ED.on(w => {
-      if (w === 'zoom') { $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; $('#nFit').classList.toggle('show', !!ED.userZoomed); positionCtx(); }
+      if (w === 'zoomstart') $('#ctx').classList.add('busy');
+      else if (w === 'zooming') { const t = Math.round(ED.vp.z * 100) + '%', l = $('#bZoomLbl'); if (l.textContent !== t) l.textContent = t; }
+      else if (w === 'zoom') { $('#ctx').classList.toggle('busy', ED.busy); $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; $('#nFit').classList.toggle('show', !!ED.userZoomed); positionCtx(); }
       else if (w === 'overlay' || w === 'resize') positionCtx();
       else if (w === 'busy') $('#ctx').classList.add('busy');
       else if (w === 'idle') { $('#ctx').classList.remove('busy'); positionCtx(); refreshAll(); }
@@ -7501,8 +7590,18 @@ const APP_VERSION = '2.0';
 const IO = (() => {
   const { $, esc } = U;
   const modal = () => $('#modal'), box = () => $('#modalBox');
-  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box()); modal().classList.add('show'); }
-  function closeModal() { CURSOR.unlock(); CURSOR.touchHide(); modal().classList.remove('show'); setTimeout(() => { if (!modal().classList.contains('show')) box().innerHTML = ''; }, 220); }
+  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box());
+    if (!modal().classList.contains('show')) returnTo = document.activeElement;
+    const h = box().querySelector('h3'), app = $('#app'); if (h) { h.id = 'modalTitle'; box().setAttribute('aria-labelledby', 'modalTitle'); }
+    modal().classList.add('show'); if (app) app.inert = true; box().tabIndex = -1; box().focus({ preventScroll: true }); }
+  let returnTo = null;
+  function trap(e) {
+    if (e.key !== 'Tab' || !modal().classList.contains('show') || document.getElementById('picView') || document.querySelector('.cstudio.show')) return;
+    const f = [...box().querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  }
+  function closeModal() { CURSOR.unlock(); CURSOR.touchHide(); modal().classList.remove('show'); const app = $('#app'); if (app) app.inert = false; if (returnTo && returnTo.isConnected && returnTo !== document.body) returnTo.focus({ preventScroll: true }); returnTo = null; setTimeout(() => { if (!modal().classList.contains('show')) box().innerHTML = ''; }, 220); }
   const head = t => `<h3>${esc(t)}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>`;
   function openModal(html, setup) { open(html); setup && setup(box()); }
 
@@ -7528,28 +7627,45 @@ const IO = (() => {
   const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
 
   /* ---- save preview page: works where downloads are blocked (long-press / right-click save, copy, share) ---- */
+  // Full-screen picture and nothing else, so press-and-hold gives the phone's own "Save image" menu.
+  // (In Sekai a download link replaces the whole app with the picture: that works too, but the work is gone.)
+  function pictureView(png, name) {
+    const url = URL.createObjectURL(png), v = document.createElement('div'), from = document.activeElement;
+    v.id = 'picView'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', T('sp.full'));
+    v.innerHTML = `<div class="pvBar"><button class="btn solid" id="pvBack">${icon('back2')}<span class="lbl">${esc(T('sp.backApp'))}</span></button><p>${esc(T(matchMedia('(pointer:coarse)').matches ? 'sp.hold' : 'sp.hintMouse'))}</p></div><div class="pvStage"><img src="${url}" alt="${esc(name)}.png" draggable="true"></div>`;
+    document.body.appendChild(v); requestAnimationFrame(() => v.classList.add('show'));
+    const close = () => { removeEventListener('keydown', key, true); v.classList.remove('show'); setTimeout(() => { v.remove(); URL.revokeObjectURL(url); }, 240); if (from && from.isConnected) from.focus({ preventScroll: true }); };
+    const key = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } if (ev.key === 'Tab') { ev.preventDefault(); $('#pvBack').focus(); } };
+    addEventListener('keydown', key, true); $('#pvBack').onclick = close; $('#pvBack').focus({ preventScroll: true });
+  }
   async function savePreview({ fmt, name, png, svg, json, back }) {
     const file = png ? new File([png], name + '.png', { type: 'image/png' }) : null;
     const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
     const canClipImg = !!(png && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+    const inHost = PLATFORM.name === 'sekai' && framed(), canLink = !!(png && inHost && PLATFORM.uploadImage);
     const src = png ? await blobToDataURL(png) : null;
     const text = fmt === 'json' ? json : svg;
     const touch = matchMedia('(pointer:coarse)').matches;
+    const B = (id, ic, key, cls = 'solid') => `<button class="btn ${cls}" id="${id}">${icon(ic)}<span class="lbl">${esc(T(key))}</span></button>`;
     open(`${head(T('sp.title'))}
       ${src ? `<div class="preview spImg"><img id="spImg" src="${src}" alt="${esc(name)}.png" draggable="true"></div>
       <p class="spHint">${icon('info')}<span>${esc(T(touch ? 'sp.hintTouch' : 'sp.hintMouse'))}</span></p>` : ''}
       <div class="spBtns">
-        ${canShare ? `<button class="btn primary" id="spShare">${icon('upload')}<span class="lbl">${esc(T('sp.share'))}</span></button>` : ''}
-        ${canClipImg ? `<button class="btn solid" id="spCopyImg">${icon('image')}<span class="lbl">${esc(T('sp.copyImg'))}</span></button>` : ''}
-        ${text ? `<button class="btn solid" id="spCopyTxt">${icon('code')}<span class="lbl">${esc(T(fmt === 'json' ? 'sp.copyJson' : 'sp.copySvg'))}</span></button>` : ''}
-        <button class="btn" id="spDl">${icon('export')}<span class="lbl">${esc(T('sp.tryDl'))}</span></button>
+        ${png ? B('spFull', 'fit', 'sp.full', 'primary') : ''}
+        ${canShare ? B('spShare', 'upload', 'sp.share') : ''}
+        ${canClipImg ? B('spCopyImg', 'image', 'sp.copyImg') : ''}
+        ${text ? B('spCopyTxt', 'code', fmt === 'json' ? 'sp.copyJson' : 'sp.copySvg') : ''}
+        ${inHost ? '' : B('spDl', 'export', 'sp.tryDl', '')}
       </div>
-      ${text ? `<details class="spCode" ${fmt === 'png' ? '' : 'open'}><summary>${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}</summary><textarea class="inp spTa" id="spTa" readonly spellcheck="false"></textarea></details>` : ''}
+      ${canLink ? `<section class="spLink" aria-live="polite"><b>${esc(T('sp.linkT'))}</b><p class="note">${esc(T('sp.linkD'))}</p><div class="spBtns">${B('spLink', 'upload', 'sp.linkGo')}</div></section>` : ''}
+      ${text ? `<details class="spCode" ${fmt === 'png' ? '' : 'open'}><summary>${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}</summary><textarea class="inp spTa" id="spTa" readonly spellcheck="false" aria-label="${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}"></textarea></details>` : ''}
+      ${inHost && png ? `<details class="spCode"><summary>${esc(T('sp.pageT'))}</summary><p class="note">${esc(T('sp.pageD'))}</p>${B('spDl', 'image', 'sp.pageGo')}</details>` : ''}
       <div class="mrow" style="justify-content:flex-start;margin:14px 0 0"><button class="btn" id="spBack">${icon('chev')}<span class="lbl">${esc(T('sp.back'))}</span></button></div>`);
     const ta = $('#spTa'); if (ta) { ta.value = text; ta.onfocus = () => ta.select(); }
     const b = box();
     b.onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
     $('#spBack').onclick = () => back ? back() : closeModal();
+    if ($('#spFull')) $('#spFull').onclick = () => pictureView(png, name);
     if ($('#spShare')) $('#spShare').onclick = () => {
       navigator.share({ files: [file], title: name }).then(() => { }, err => { if (err && err.name !== 'AbortError') U.toast(T('sp.shareFail')); });
     };
@@ -7558,10 +7674,30 @@ const IO = (() => {
       navigator.clipboard.write([new ClipboardItem(items)]).then(() => U.toast(T('sp.copiedImg')), () => U.toast(T('sp.copyBlocked')));
     };
     if ($('#spCopyTxt')) $('#spCopyTxt').onclick = () => copyText(text, T('io.copied'));
-    $('#spDl').onclick = () => {
+    if (canLink) linkSection(b.querySelector('.spLink'), src);
+    if ($('#spDl')) $('#spDl').onclick = () => {
       const fn = name + '.' + fmt, data = fmt === 'png' ? png : new Blob([text], { type: fmt === 'svg' ? 'image/svg+xml' : 'application/json' });
+      if (inHost) { U.download(png, name + '.png'); return; }
       U.download(data, fn); U.toast(T('sp.dlMaybe'));
     };
+  }
+  // idle -> uploading -> link ready, or failed with a retry
+  function linkSection(el, dataUrl) {
+    const row = el.querySelector('.spBtns'), note = el.querySelector('.note');
+    const go = async () => {
+      const btn = $('#spLink'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.querySelector('.lbl').textContent = T('sp.linkBusy');
+      try {
+        const u = await PLATFORM.uploadImage(dataUrl); if (!el.isConnected) return;
+        note.textContent = T('sp.linkOk');
+        row.innerHTML = `<a class="btn primary" id="spOpen" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${icon('image')}<span class="lbl">${esc(T('sp.linkOpen'))}</span></a><button class="btn solid" id="spCopyLink">${icon('copy')}<span class="lbl">${esc(T('sp.linkCopy'))}</span></button>`;
+        $('#spOpen').onclick = ev => { if (PLATFORM.openUrl(u)) ev.preventDefault(); };
+        $('#spCopyLink').onclick = () => copyText(u, T('sp.linkCopied'));
+      } catch (err) {
+        if (!el.isConnected) return;
+        note.textContent = T('sp.linkFail'); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.querySelector('.lbl').textContent = T('sp.linkRetry');
+      }
+    };
+    $('#spLink').onclick = go;
   }
   async function copyText(t, msg) {
     try { await navigator.clipboard.writeText(t); U.toast(msg); }
@@ -7777,6 +7913,7 @@ const IO = (() => {
     b.oninput = e => { if ('musicvol' in e.target.dataset) MUSIC.setVol(parseFloat(e.target.value) || 0); };
   }
   function init() {
+    document.addEventListener('keydown', trap);
     modal().addEventListener('pointerdown', e => { if (e.target === modal()) closeModal(); });
     DOC.on(w => { if (w === 'commit') { status('saving', 'save.saving'); autosave(); } });
     const flush = () => { if (DOC.items.length || U.store.get('em.autosave', null)) store(projectData(current.name)); };

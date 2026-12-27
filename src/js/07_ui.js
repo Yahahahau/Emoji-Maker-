@@ -1088,10 +1088,17 @@ const UI = (() => {
     document.documentElement.classList.toggle('touch', mq('(pointer:coarse)'));
     I18N.apply(); hydrateIcons();
     initLayout(); renderLib(); initLib(); initInspector(); initLayers(); initCtx(); initTools(); initTop(); MOTION.watch();
+    document.addEventListener('keydown', e => {
+      const t = e.target.closest && e.target.closest('[role=tablist] button'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!t || !d) return;
+      const box = t.closest('[role=tablist]'), all = $$('button', box), i = (all.indexOf(t) + d + all.length) % all.length, id = box.id, cls = box.className;
+      e.preventDefault(); all[i].click(); const now = id ? $('#' + id) : $(`#catNav .${cls.split(' ')[0]}`), n = now && $$('button', now)[i]; if (n) n.focus({ preventScroll: true });
+    });
     I18N.on(relocalize);
     DOC.on(w => { refreshAll(); if ((w === 'commit' || w === 'sel' || w === 'all') && inspTab === 'layers') renderLayers(); });
     ED.on(w => {
-      if (w === 'zoom') { $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; $('#nFit').classList.toggle('show', !!ED.userZoomed); positionCtx(); }
+      if (w === 'zoomstart') $('#ctx').classList.add('busy');
+      else if (w === 'zooming') { const t = Math.round(ED.vp.z * 100) + '%', l = $('#bZoomLbl'); if (l.textContent !== t) l.textContent = t; }
+      else if (w === 'zoom') { $('#ctx').classList.toggle('busy', ED.busy); $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; $('#nFit').classList.toggle('show', !!ED.userZoomed); positionCtx(); }
       else if (w === 'overlay' || w === 'resize') positionCtx();
       else if (w === 'busy') $('#ctx').classList.add('busy');
       else if (w === 'idle') { $('#ctx').classList.remove('busy'); positionCtx(); refreshAll(); }

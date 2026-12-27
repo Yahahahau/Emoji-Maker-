@@ -1,5 +1,8 @@
 /* strings added in 2.0 */
 I18N.add('en', {
+  'sp.full': 'Full-screen picture', 'sp.backApp': 'Back', 'sp.hold': 'Press and hold the picture to save it', 'sp.hintTouch': 'Press and hold the picture, then choose Save to Photos or Download image.',
+  'sp.linkT': 'Holding does nothing? Use a link', 'sp.linkD': 'Uploads the picture to Sekai. Anyone who has the link can open it.', 'sp.linkGo': 'Create picture link', 'sp.linkBusy': 'Uploading…', 'sp.linkOk': 'Link ready. Open it in your browser, then hold the picture or use the menu to download.', 'sp.linkOpen': 'Open picture', 'sp.linkCopy': 'Copy link', 'sp.linkCopied': 'Link copied', 'sp.linkFail': 'Sekai did not return a link. Check your connection and try again, or use Full-screen picture.', 'sp.linkRetry': 'Try again',
+  'sp.pageT': 'Other way: replace the app with the picture', 'sp.pageD': 'Closes the editor and shows only the picture file. Your emoji will be gone unless you copied its Project JSON first.', 'sp.pageGo': 'Close editor and show picture',
   'nav.lib': 'Parts', 'th.title': 'Theme', 'th.now': 'Theme: {n}', 'th.sunny': 'Sunny', 'th.candy': 'Candy', 'th.comic': 'Comic', 'th.matcha': 'Matcha', 'th.studio': 'Studio', 'th.midnight': 'Midnight', 'th.arcade': 'Arcade', 'th.auto': 'Match device',
   'dice.go': 'Random face', 'dice.short': 'Random', 'st.title': 'Pick a face to start', 'st.blank': 'Blank artboard', 'st.replaced': 'Replaced your emoji', 'st.newNote': 'Your current emoji is kept in Version history.',
   'tpl.cool': 'Cool', 'tpl.cat': 'Royal cat', 'tpl.love': 'In love', 'tpl.star': 'Starry', 'tpl.sad': 'Teary', 'tpl.angry': 'Furious', 'tpl.cowboy': 'Cowboy', 'tpl.dizzy': 'Dizzy', 'tpl.party': 'Party', 'tpl.nerd': 'Genius', 'tpl.sleepy': 'Sleepy', 'tpl.flower': 'Blossom',
@@ -9,6 +12,9 @@ I18N.add('en', {
   'io.pasteJson': 'Paste project code', 'io.pasteNote': 'Paste the project code you copied from Export → Project JSON.', 'io.pasteOpen': 'Open project', 'set.look': 'Theme'
 });
 I18N.add('th', {
+  'sp.full': 'เปิดรูปเต็มจอ', 'sp.backApp': 'กลับ', 'sp.hold': 'กดค้างที่รูปเพื่อบันทึก', 'sp.hintTouch': 'กดค้างที่รูป แล้วเลือกบันทึกไปยังรูปภาพ หรือดาวน์โหลดรูปภาพ',
+  'sp.linkT': 'กดค้างแล้วไม่มีอะไรขึ้น? ใช้ลิงก์แทน', 'sp.linkD': 'จะอัปรูปไปที่ Sekai ใครมีลิงก์ก็เปิดดูได้', 'sp.linkGo': 'สร้างลิงก์รูป', 'sp.linkBusy': 'กำลังอัปโหลด…', 'sp.linkOk': 'ได้ลิงก์แล้ว เปิดในเบราว์เซอร์ แล้วกดค้างที่รูปหรือใช้เมนูเพื่อดาวน์โหลด', 'sp.linkOpen': 'เปิดรูป', 'sp.linkCopy': 'คัดลอกลิงก์', 'sp.linkCopied': 'คัดลอกลิงก์แล้ว', 'sp.linkFail': 'Sekai ไม่ส่งลิงก์กลับมา เช็กเน็ตแล้วลองใหม่ หรือใช้ เปิดรูปเต็มจอ', 'sp.linkRetry': 'ลองใหม่',
+  'sp.pageT': 'อีกวิธี: ปิดแอปแล้วโชว์รูปแทน', 'sp.pageD': 'จะปิดหน้าแก้ไขแล้วเหลือแค่ไฟล์รูป อิโมจิที่ทำอยู่จะหาย ถ้ายังไม่ได้คัดลอก Project JSON ไว้', 'sp.pageGo': 'ปิดหน้าแก้ไขแล้วโชว์รูป',
   'nav.lib': 'ชิ้นส่วน', 'th.title': 'ธีม', 'th.now': 'ธีม: {n}', 'th.sunny': 'แดดจ้า', 'th.candy': 'ลูกกวาด', 'th.comic': 'คอมิก', 'th.matcha': 'มัทฉะ', 'th.studio': 'สตูดิโอ', 'th.midnight': 'เที่ยงคืน', 'th.arcade': 'อาร์เคด', 'th.auto': 'ตามเครื่อง',
   'dice.go': 'สุ่มหน้า', 'dice.short': 'สุ่ม', 'st.title': 'เลือกหน้าเริ่มต้น', 'st.blank': 'เริ่มจากว่าง', 'st.replaced': 'แทนที่อิโมจิเดิมแล้ว', 'st.newNote': 'อิโมจิตัวปัจจุบันยังเก็บไว้ในประวัติเวอร์ชัน',
   'tpl.cool': 'เท่', 'tpl.cat': 'แมวราชา', 'tpl.love': 'ตกหลุมรัก', 'tpl.star': 'ตาเป็นดาว', 'tpl.sad': 'น้ำตาคลอ', 'tpl.angry': 'โมโห', 'tpl.cowboy': 'คาวบอย', 'tpl.dizzy': 'มึน', 'tpl.party': 'ปาร์ตี้', 'tpl.nerd': 'อัจฉริยะ', 'tpl.sleepy': 'ง่วง', 'tpl.flower': 'ดอกไม้',

@@ -53,10 +53,10 @@
         <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect class="ck" width="8" height="8" fill="#eef0f5"/><rect class="ck" x="8" y="8" width="8" height="8" fill="#eef0f5"/></pattern>
         <pattern id="gridP" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".10" stroke-width=".6"/></pattern>
         <pattern id="gridP4" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".22" stroke-width="1"/></pattern>
-        <filter id="abShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0b1430" flood-opacity=".16"/></filter>
       </defs>
       <g id="vp">
-        <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)" filter="url(#abShadow)"/>
+        <path id="abShadow" d="M-3 4h518v516H-3z" fill="#0b1430" fill-opacity=".05"/><path d="M0 6h512v510H0z" fill="#0b1430" fill-opacity=".07"/>
+        <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)"/>
         <g id="items"></g>
         <g id="fxLayer" pointer-events="none"></g>
         <g id="gridLayer" pointer-events="none"><rect id="gr1" width="512" height="512" fill="url(#gridP)"/><rect id="gr2" width="512" height="512" fill="url(#gridP4)"/></g>

@@ -1,0 +1,68 @@
+<style id="sekai-compliance">
+input,textarea,select{font-size:16px!important}
+#app{width:100%;height:100%}
+.libBody,.inspBody,.csBody{min-height:0}
+.pHead,.search,.libTabs,#catNav,.pFoot,.grabZone,.csHead,.csFoot{flex-shrink:0}
+.libBody,.inspBody,.modal,.csBody,.csSide,.tree,.partList,.ddList,.chkTbl,#penPop .ppBody{touch-action:pan-y!important}
+.chips,.chips *,#modeBar,#modeBar *,#mCtx,#mCtx *{touch-action:pan-x!important}
+button,[role=button],summary{touch-action:manipulation}
+.pop{max-width:min(300px,calc(100% - 16px))!important;max-height:calc(var(--sekai-frame-height,100%) - 16px)!important}
+.cstudio{width:min(560px,calc(100% - 20px))!important;max-height:calc(var(--sekai-frame-height,100%) - 20px)!important}
+.cstudio.sheet{width:100%!important;max-height:calc(var(--sekai-frame-height,100%) * .88)!important}
+#modalBox{max-height:100%!important}
+#tip{max-width:calc(100% - 16px)!important}
+.toast{max-width:calc(100% - 32px)!important}
+.preview img{max-height:min(240px,calc(var(--sekai-frame-height,100%) * .30))!important}
+.spImg img{max-height:min(340px,calc(var(--sekai-frame-height,100%) * .42))!important}
+.ddList{max-height:calc(var(--sekai-frame-height,100%) * .46)!important}
+#ctx,#modeBar,#penPop,.pop,.modalBg,#sheetBg{visibility:hidden}
+#ctx.show,#modeBar.show,#penPop.show,.pop.show,.modalBg.show,#sheetBg.show{visibility:visible}
+#ctx.busy{visibility:hidden!important}
+#app.lib-closed #library,#app.insp-closed #inspector{visibility:hidden}
+.csSVw,.csSVb,.csAlphaFill,.sldRail,.sldFill,.sldThumb,.csSw span{pointer-events:none}
+@media (orientation:portrait){#canvasWrap{min-height:0}}
+@media (orientation:landscape){#canvasWrap{min-height:0}}
+@media (max-width:720px){
+#library{height:min(calc(var(--sekai-frame-height,100%) * .58),600px)!important;visibility:hidden}
+#inspector{height:min(calc(var(--sekai-frame-height,100%) * .54),560px)!important;visibility:hidden}
+#library.open,#inspector.open{visibility:visible!important}
+#mCtx{visibility:hidden}
+#mCtx.show{visibility:visible}
+#penPop{max-height:calc(100% - 96px - env(safe-area-inset-bottom))!important}
+}
+@media (max-width:720px) and (max-height:820px){
+#library{height:min(calc(var(--sekai-frame-height,100%) * .68),600px)!important}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  function revealField(){
+    const field=document.activeElement;
+    if(!field||!field.matches('input,textarea,select'))return;
+    let scroller=field.parentElement;
+    while(scroller&&scroller!==document.body){
+      const style=getComputedStyle(scroller);
+      if(/auto|scroll/.test(style.overflowY)&&scroller.scrollHeight>scroller.clientHeight){
+        const box=scroller.getBoundingClientRect(),rect=field.getBoundingClientRect();
+        const top=Math.max(0,box.top)+8,bottom=Math.min(document.documentElement.clientHeight,box.bottom)-8;
+        if(rect.bottom>bottom)scroller.scrollTop+=rect.bottom-bottom;
+        else if(rect.top<top)scroller.scrollTop-=top-rect.top;
+        break;
+      }
+      scroller=scroller.parentElement;
+    }
+  }
+  function resizeFrame(){
+    document.documentElement.style.setProperty('--sekai-frame-height',document.documentElement.clientHeight+'px');
+    requestAnimationFrame(revealField);
+  }
+  document.addEventListener('focusin',function(event){
+    if(event.target.closest('input,textarea,select'))requestAnimationFrame(revealField);
+  });
+  const observer=new ResizeObserver(resizeFrame);
+  observer.observe(document.documentElement);
+  document.querySelectorAll('.inspBody,.libBody,#modalBox').forEach(function(panel){observer.observe(panel)});
+  window.addEventListener('resize',resizeFrame);
+  resizeFrame();
+});
+</script>

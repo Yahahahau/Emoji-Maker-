@@ -30,6 +30,12 @@ def minify(code):
   if r.returncode: sys.exit(r.stderr.decode()[:2000])
   return r.stdout.decode()
 
+def squeeze(data):
+  # zopfli writes ordinary gzip, about 4% smaller (pip install zopfli); plain gzip works too
+  try:
+    import zopfli.gzip as z; return z.compress(data, numiterations=8)
+  except ImportError: return gzip.compress(data, 9, mtime=0)
+
 def build(name):
   t = TARGETS[name]
   idx = json.load(open('data/index.json'))
@@ -45,7 +51,7 @@ def build(name):
   if t.get('pack'):
     # Asset data (SVG part library) is gzip-compressed only to fit the platform size limit; the page decodes it with the
     # browser's built-in DecompressionStream before the app starts. Nothing else is hidden: app code stays readable JS.
-    payload = base64.b64encode(gzip.compress(json.dumps(blocks, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)).decode()
+    payload = base64.b64encode(squeeze(json.dumps(blocks, ensure_ascii=False, separators=(',', ':')).encode())).decode()
     data = ('<!-- Asset library data below is gzip+base64 compressed to fit the 1.5 MB limit (decoded in-page with DecompressionStream). '
             'Full readable source: https://github.com/Yahahahau/Emoji-Maker- -->\n'
             '<script type="application/octet-stream" id="asset-pack" data-encoding="gzip+base64">' + payload + '</script>\n')
@@ -67,6 +73,11 @@ def build(name):
     vendor = vendor.replace(old, 'ot=function(n){n.onError&&n.onError("network requests are disabled in this build");return null;var i;')
   js = vendor + '\n' + open(f"src/platform/{t['platform']}.js").read() + '\n' + '\n'.join(open(f).read() for f in sorted(glob.glob('src/js/*.js')))
   js = js.replace("const BUILD_TARGET = 'main';", f"const BUILD_TARGET = '{name}';")
+  if t['platform'] == 'sekai':
+    # the host sizes the frame; --fh / --fw are measured in src/platform/sekai.js
+    css = re.sub(r'(\d+(?:\.\d+)?)d?vh\b', lambda m: f'calc(var(--fh,100%)*{float(m[1])/100:g})', css)
+    css = re.sub(r'(\d+(?:\.\d+)?)vw\b', lambda m: f'calc(var(--fw,100%)*{float(m[1])/100:g})', css)
+    css += '\ninput,textarea,select{font-size:16px!important}'
   if t.get('minify'):
     js = vendor + '\n' + minify(js[len(vendor):])
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S); css = re.sub(r'\s*\n\s*', '', css)

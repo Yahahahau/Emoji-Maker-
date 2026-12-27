@@ -3,8 +3,18 @@ const APP_VERSION = '2.0';
 const IO = (() => {
   const { $, esc } = U;
   const modal = () => $('#modal'), box = () => $('#modalBox');
-  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box()); modal().classList.add('show'); }
-  function closeModal() { CURSOR.unlock(); CURSOR.touchHide(); modal().classList.remove('show'); setTimeout(() => { if (!modal().classList.contains('show')) box().innerHTML = ''; }, 220); }
+  function open(html) { CURSOR.unlock(); CURSOR.touchHide(); box().classList.remove('wide'); box().innerHTML = html; hydrateIcons(box());
+    if (!modal().classList.contains('show')) returnTo = document.activeElement;
+    const h = box().querySelector('h3'), app = $('#app'); if (h) { h.id = 'modalTitle'; box().setAttribute('aria-labelledby', 'modalTitle'); }
+    modal().classList.add('show'); if (app) app.inert = true; box().tabIndex = -1; box().focus({ preventScroll: true }); }
+  let returnTo = null;
+  function trap(e) {
+    if (e.key !== 'Tab' || !modal().classList.contains('show') || document.getElementById('picView') || document.querySelector('.cstudio.show')) return;
+    const f = [...box().querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex="0"]')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  }
+  function closeModal() { CURSOR.unlock(); CURSOR.touchHide(); modal().classList.remove('show'); const app = $('#app'); if (app) app.inert = false; if (returnTo && returnTo.isConnected && returnTo !== document.body) returnTo.focus({ preventScroll: true }); returnTo = null; setTimeout(() => { if (!modal().classList.contains('show')) box().innerHTML = ''; }, 220); }
   const head = t => `<h3>${esc(t)}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>`;
   function openModal(html, setup) { open(html); setup && setup(box()); }
 
@@ -30,28 +40,45 @@ const IO = (() => {
   const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
 
   /* ---- save preview page: works where downloads are blocked (long-press / right-click save, copy, share) ---- */
+  // Full-screen picture and nothing else, so press-and-hold gives the phone's own "Save image" menu.
+  // (In Sekai a download link replaces the whole app with the picture: that works too, but the work is gone.)
+  function pictureView(png, name) {
+    const url = URL.createObjectURL(png), v = document.createElement('div'), from = document.activeElement;
+    v.id = 'picView'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', T('sp.full'));
+    v.innerHTML = `<div class="pvBar"><button class="btn solid" id="pvBack">${icon('back2')}<span class="lbl">${esc(T('sp.backApp'))}</span></button><p>${esc(T(matchMedia('(pointer:coarse)').matches ? 'sp.hold' : 'sp.hintMouse'))}</p></div><div class="pvStage"><img src="${url}" alt="${esc(name)}.png" draggable="true"></div>`;
+    document.body.appendChild(v); requestAnimationFrame(() => v.classList.add('show'));
+    const close = () => { removeEventListener('keydown', key, true); v.classList.remove('show'); setTimeout(() => { v.remove(); URL.revokeObjectURL(url); }, 240); if (from && from.isConnected) from.focus({ preventScroll: true }); };
+    const key = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } if (ev.key === 'Tab') { ev.preventDefault(); $('#pvBack').focus(); } };
+    addEventListener('keydown', key, true); $('#pvBack').onclick = close; $('#pvBack').focus({ preventScroll: true });
+  }
   async function savePreview({ fmt, name, png, svg, json, back }) {
     const file = png ? new File([png], name + '.png', { type: 'image/png' }) : null;
     const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
     const canClipImg = !!(png && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+    const inHost = PLATFORM.name === 'sekai' && framed(), canLink = !!(png && inHost && PLATFORM.uploadImage);
     const src = png ? await blobToDataURL(png) : null;
     const text = fmt === 'json' ? json : svg;
     const touch = matchMedia('(pointer:coarse)').matches;
+    const B = (id, ic, key, cls = 'solid') => `<button class="btn ${cls}" id="${id}">${icon(ic)}<span class="lbl">${esc(T(key))}</span></button>`;
     open(`${head(T('sp.title'))}
       ${src ? `<div class="preview spImg"><img id="spImg" src="${src}" alt="${esc(name)}.png" draggable="true"></div>
       <p class="spHint">${icon('info')}<span>${esc(T(touch ? 'sp.hintTouch' : 'sp.hintMouse'))}</span></p>` : ''}
       <div class="spBtns">
-        ${canShare ? `<button class="btn primary" id="spShare">${icon('upload')}<span class="lbl">${esc(T('sp.share'))}</span></button>` : ''}
-        ${canClipImg ? `<button class="btn solid" id="spCopyImg">${icon('image')}<span class="lbl">${esc(T('sp.copyImg'))}</span></button>` : ''}
-        ${text ? `<button class="btn solid" id="spCopyTxt">${icon('code')}<span class="lbl">${esc(T(fmt === 'json' ? 'sp.copyJson' : 'sp.copySvg'))}</span></button>` : ''}
-        <button class="btn" id="spDl">${icon('export')}<span class="lbl">${esc(T('sp.tryDl'))}</span></button>
+        ${png ? B('spFull', 'fit', 'sp.full', 'primary') : ''}
+        ${canShare ? B('spShare', 'upload', 'sp.share') : ''}
+        ${canClipImg ? B('spCopyImg', 'image', 'sp.copyImg') : ''}
+        ${text ? B('spCopyTxt', 'code', fmt === 'json' ? 'sp.copyJson' : 'sp.copySvg') : ''}
+        ${inHost ? '' : B('spDl', 'export', 'sp.tryDl', '')}
       </div>
-      ${text ? `<details class="spCode" ${fmt === 'png' ? '' : 'open'}><summary>${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}</summary><textarea class="inp spTa" id="spTa" readonly spellcheck="false"></textarea></details>` : ''}
+      ${canLink ? `<section class="spLink" aria-live="polite"><b>${esc(T('sp.linkT'))}</b><p class="note">${esc(T('sp.linkD'))}</p><div class="spBtns">${B('spLink', 'upload', 'sp.linkGo')}</div></section>` : ''}
+      ${text ? `<details class="spCode" ${fmt === 'png' ? '' : 'open'}><summary>${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}</summary><textarea class="inp spTa" id="spTa" readonly spellcheck="false" aria-label="${esc(T(fmt === 'json' ? 'sp.json' : 'sp.svg'))}"></textarea></details>` : ''}
+      ${inHost && png ? `<details class="spCode"><summary>${esc(T('sp.pageT'))}</summary><p class="note">${esc(T('sp.pageD'))}</p>${B('spDl', 'image', 'sp.pageGo')}</details>` : ''}
       <div class="mrow" style="justify-content:flex-start;margin:14px 0 0"><button class="btn" id="spBack">${icon('chev')}<span class="lbl">${esc(T('sp.back'))}</span></button></div>`);
     const ta = $('#spTa'); if (ta) { ta.value = text; ta.onfocus = () => ta.select(); }
     const b = box();
     b.onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
     $('#spBack').onclick = () => back ? back() : closeModal();
+    if ($('#spFull')) $('#spFull').onclick = () => pictureView(png, name);
     if ($('#spShare')) $('#spShare').onclick = () => {
       navigator.share({ files: [file], title: name }).then(() => { }, err => { if (err && err.name !== 'AbortError') U.toast(T('sp.shareFail')); });
     };
@@ -60,10 +87,30 @@ const IO = (() => {
       navigator.clipboard.write([new ClipboardItem(items)]).then(() => U.toast(T('sp.copiedImg')), () => U.toast(T('sp.copyBlocked')));
     };
     if ($('#spCopyTxt')) $('#spCopyTxt').onclick = () => copyText(text, T('io.copied'));
-    $('#spDl').onclick = () => {
+    if (canLink) linkSection(b.querySelector('.spLink'), src);
+    if ($('#spDl')) $('#spDl').onclick = () => {
       const fn = name + '.' + fmt, data = fmt === 'png' ? png : new Blob([text], { type: fmt === 'svg' ? 'image/svg+xml' : 'application/json' });
+      if (inHost) { U.download(png, name + '.png'); return; }
       U.download(data, fn); U.toast(T('sp.dlMaybe'));
     };
+  }
+  // idle -> uploading -> link ready, or failed with a retry
+  function linkSection(el, dataUrl) {
+    const row = el.querySelector('.spBtns'), note = el.querySelector('.note');
+    const go = async () => {
+      const btn = $('#spLink'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.querySelector('.lbl').textContent = T('sp.linkBusy');
+      try {
+        const u = await PLATFORM.uploadImage(dataUrl); if (!el.isConnected) return;
+        note.textContent = T('sp.linkOk');
+        row.innerHTML = `<a class="btn primary" id="spOpen" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${icon('image')}<span class="lbl">${esc(T('sp.linkOpen'))}</span></a><button class="btn solid" id="spCopyLink">${icon('copy')}<span class="lbl">${esc(T('sp.linkCopy'))}</span></button>`;
+        $('#spOpen').onclick = ev => { if (PLATFORM.openUrl(u)) ev.preventDefault(); };
+        $('#spCopyLink').onclick = () => copyText(u, T('sp.linkCopied'));
+      } catch (err) {
+        if (!el.isConnected) return;
+        note.textContent = T('sp.linkFail'); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.querySelector('.lbl').textContent = T('sp.linkRetry');
+      }
+    };
+    $('#spLink').onclick = go;
   }
   async function copyText(t, msg) {
     try { await navigator.clipboard.writeText(t); U.toast(msg); }
@@ -279,6 +326,7 @@ const IO = (() => {
     b.oninput = e => { if ('musicvol' in e.target.dataset) MUSIC.setVol(parseFloat(e.target.value) || 0); };
   }
   function init() {
+    document.addEventListener('keydown', trap);
     modal().addEventListener('pointerdown', e => { if (e.target === modal()) closeModal(); });
     DOC.on(w => { if (w === 'commit') { status('saving', 'save.saving'); autosave(); } });
     const flush = () => { if (DOC.items.length || U.store.get('em.autosave', null)) store(projectData(current.name)); };

@@ -74,21 +74,25 @@ const ED = (() => {
     cancelAnimationFrame(vpRaf); vpRaf = 0; clearTimeout(vpIdle); vpIdle = 0;
     vpG.setAttribute('transform', `translate(${vp.tx} ${vp.ty}) scale(${vp.z})`);
     VPC.z = vp.z; VPC.tx = vp.tx; VPC.ty = vp.ty;
-    if (vpFast) { vpFast = false; stage.style.transform = ovl.style.transform = ''; stage.classList.remove('vp-fast'); }
+    if (vpFast) { vpFast = false; stage.style.transform = ovl.style.transform = stage.style.opacity = ovl.style.opacity = ''; stage.classList.remove('vp-fast'); LOD.hide(); }
     drawOverlay(); emit('zoom');
   }
   function applyVP() { commitVP(); }
   function liveVP() {
     if (lift) { endLift(); if (st) st.lift = null; }
-    // wheel/trackpad has no end event: settle after a short pause; touch gestures settle on release
-    clearTimeout(vpIdle); vpIdle = setTimeout(commitVP, pointers.size ? 400 : 160);
+    // wheel/trackpad has no end event: settle after a short pause. With fingers down nothing is redrawn until they lift
+    // (a redraw in the middle of a slow pinch was itself a visible hitch).
+    clearTimeout(vpIdle); vpIdle = setTimeout(commitVP, pointers.size ? 2500 : 160);
     if (vpRaf) return;
     vpRaf = requestAnimationFrame(() => {
       vpRaf = 0;
-      const s = vp.z / VPC.z;
-      if (!vpFast) { vpFast = true; stage.classList.add('vp-fast'); }
-      stage.style.transform = ovl.style.transform = `translate(${vp.tx - s * VPC.tx}px,${vp.ty - s * VPC.ty}px) scale(${s})`;
-      emit('zoom');
+      const s = vp.z / VPC.z, zooming = Math.abs(s - 1) > .002;
+      if (!vpFast) { vpFast = true; emit('zoomstart'); }
+      if (!LOD.on && LOD.usable(vp.z, zooming)) { LOD.show(vp); stage.style.opacity = 0; stage.style.transform = ''; stage.classList.remove('vp-fast'); }
+      const t = `translate(${vp.tx - s * VPC.tx}px,${vp.ty - s * VPC.ty}px) scale(${s})`;
+      if (LOD.on) LOD.move(vp); else { stage.classList.add('vp-fast'); stage.style.transform = t; }
+      if (LOD.on && zooming) ovl.style.opacity = 0; else ovl.style.transform = t;
+      emit('zooming');
     });
   }
   const rect = () => (wrap || stage).getBoundingClientRect();
@@ -132,8 +136,10 @@ const ED = (() => {
   const toParent = (it, x, y) => TF.ap(TF.inv(PM(it)), x, y);
   const scrOf = (it, x, y) => { const [a, b] = TF.ap(PM(it), x, y); return toScr(a, b); };   // parent-space -> screen
   // ids under the pointer from the innermost element outwards
+  let retarget = null;
+  const targetOf = e => retarget && retarget.e === e ? retarget.at : e.target;
   function chainAt(e) {
-    const out = []; let n = e.target.closest && e.target.closest('[data-id]');
+    const tg = targetOf(e), out = []; let n = tg.closest && tg.closest('[data-id]');
     while (n && n.id !== 'items') { if (n.dataset && n.dataset.id) out.push(n.dataset.id); n = n.parentNode; }
     return out;
   }
@@ -447,7 +453,9 @@ const ED = (() => {
   let lastChain = [];
   function onDown(e) {
     if (e.button === 2) return;
-    if (vpFast && !pointers.size) commitVP();
+    retarget = null;
+    if (glide) { glide.stop(); glide = null; }
+    if (vpFast && !pointers.size) { commitVP(); retarget = { e, at: document.elementFromPoint(e.clientX, e.clientY) || e.target }; }  // the SVG has just moved: look again at what is under the finger
     lastChain = chainAt(e);
     UI.closeFloating();
     stage.setPointerCapture(e.pointerId);
@@ -463,7 +471,7 @@ const ED = (() => {
       penPoint(dx, dy, e); drawPenPreview(); return;
     }
     if (tool === 'shape') { st = { type: 'shape', p0: [dx, dy], p1: [dx, dy] }; return; }
-    const hEl = e.target.closest && e.target.closest('[data-h]');
+    const hEl = targetOf(e).closest && targetOf(e).closest('[data-h]');
     if (hEl) { startHandle(hEl.dataset.h, e, dx, dy); if (st) { st.h = hEl.dataset.h; lockCursor(st.type === 'move' ? 'grabbing' : handleCursor(hEl.dataset.h), e); drawOverlay(); } return; }
     if (mode === 'nodes') {
       const nit = single();
@@ -972,7 +980,7 @@ const ED = (() => {
     const g4 = opts.gridSize * 4, p4 = document.getElementById('gridP4'); p4.setAttribute('width', g4); p4.setAttribute('height', g4); p4.firstElementChild.setAttribute('d', `M${g4} 0H0V${g4}`);
     document.getElementById('artboard').setAttribute('fill', opts.bg === 'white' ? '#fff' : opts.bg === 'dark' ? '#2b2838' : 'url(#checker)');
     document.getElementById('canvasWrap').classList.toggle('bg-dark', opts.bg === 'dark');
-    document.documentElement.classList.toggle('reduce', !!opts.reduce);
+    document.documentElement.classList.toggle('reduce', !!opts.reduce); LOD.stale();
     emit('opts');
   }
 
@@ -1078,7 +1086,7 @@ const ED = (() => {
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; if (!st) setStageCursor(tool === 'hand' ? 'grab' : tool === 'pen' ? 'draw' : tool === 'shape' ? 'cross' : 'select'); } });
     new ResizeObserver(U.debounce(() => { if (!api.userZoomed) fit(); else drawOverlay(); emit('resize'); }, 50)).observe(wrap);
-    setOpt('grid', opts.grid);
+    setOpt('grid', opts.grid); LOD.init(ovl);
     DOC.on(w => {
       if (w === 'sel' || w === 'all') { const it = single(); if (mode !== 'free' && mode !== 'skew' && (!it || !modeSnap || it.id !== modeSnap.id)) applyMode(true); }
       if (w !== 'commit') drawOverlay();

@@ -4,29 +4,31 @@
 const SHEET = (() => {
   const EXTRA = 60;               // the panel continues below the screen edge, so overshoot never shows a gap
   let cur = null, onClose = null, onRest = null;
+  // inline !important: some hosts add their own !important rules for panel height and visibility
+  const css = (p, k, v) => v === '' ? p.style.removeProperty(k) : p.style.setProperty(k, v, 'important');
   const st = new Map();           // panel -> {y, H, half, spring}
   const bg = () => document.getElementById('sheetBg');
   function measure(p) {
     const vh = innerHeight, lib = p.id === 'library';
     const H = Math.max(200, vh - 62), half = Math.min(H, lib ? (vh <= 820 ? Math.min(vh * .62, 560) : Math.min(vh * .56, 600)) : Math.min(vh * .54, 560));
     const s = st.get(p) || { y: H + EXTRA, snap: 'closed' }; Object.assign(s, { H, half: Math.round(half) }); st.set(p, s);
-    p.style.height = H + EXTRA + 'px';
+    css(p, 'height', H + EXTRA + 'px');
     return s;
   }
   const yOf = (s, snap) => snap === 'full' ? 0 : snap === 'half' ? s.H - s.half : s.H + EXTRA;
   function put(p, s, y) {
-    s.y = y; p.style.transform = `translateY(${y.toFixed(2)}px)`;
+    s.y = y; css(p, 'transform', `translateY(${y.toFixed(2)}px)`);
     if (p === cur) bg().style.opacity = U.clamp((s.H - y) / s.half, 0, 1);
   }
-  const pad = (p, s, y) => { p.style.paddingBottom = EXTRA + Math.max(0, y) + 'px'; };
+  const pad = (p, s, y) => { css(p, 'padding-bottom', EXTRA + Math.max(0, y) + 'px'); };
   function go(p, snap, v = 0) {
     const s = st.get(p) || measure(p); s.spring && s.spring.stop();
     s.snap = snap; const to = yOf(s, snap);
     if (snap === 'closed') p.classList.remove('open'); else { p.classList.add('open'); if (to < s.y) pad(p, s, to); }
-    p.classList.add('moving');
+    p.classList.add('moving'); css(p, 'visibility', 'visible');
     s.spring = MOTION.spring({
       from: s.y, to, v, dur: snap === 'closed' ? .34 : .42, b: snap === 'closed' ? 0 : Math.min(.32, MOTION.bounce), step: y => put(p, s, y),
-      done: () => { p.classList.remove('moving'); s.spring = null; if (snap === 'closed') { p.style.paddingBottom = ''; } else pad(p, s, to); }
+      done: () => { p.classList.remove('moving'); s.spring = null; if (snap === 'closed') { css(p, 'padding-bottom', ''); css(p, 'visibility', 'hidden'); } else pad(p, s, to); }
     });
     if (snap !== 'closed' && onRest) onRest(p, s.H - to);
   }
@@ -37,7 +39,7 @@ const SHEET = (() => {
   }
   function close(v = 0) { if (!cur) return; const p = cur; cur = null; go(p, 'closed', v); const b = bg(); b.classList.remove('show'); b.style.opacity = ''; }
   // desktop layout: remove everything the sheets set inline
-  function reset() { cur = null; bg().classList.remove('show'); bg().style.opacity = ''; st.forEach((s, p) => { s.spring && s.spring.stop(); p.classList.remove('open', 'moving'); p.style.transform = p.style.height = p.style.paddingBottom = ''; }); st.clear(); }
+  function reset() { cur = null; bg().classList.remove('show'); bg().style.opacity = ''; st.forEach((s, p) => { s.spring && s.spring.stop(); p.classList.remove('open', 'moving'); ['transform', 'height', 'padding-bottom', 'visibility'].forEach(k => css(p, k, '')); }); st.clear(); }
   function init(handlers) {
     onClose = handlers.close; onRest = handlers.rest;
     document.querySelectorAll('.grabZone').forEach(g => {

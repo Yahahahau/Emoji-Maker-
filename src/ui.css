@@ -157,3 +157,23 @@ input,textarea{font-family:var(--font)}
   [data-theme=comic]{--card1:0 0 0 2px #1b1b1b,1px 3px 0 1.5px #1b1b1b;--card3:0 0 0 2.5px #1b1b1b;--ctaSh:0 0 0 1.5px #1b1b1b,0 2px 0 1.5px #1b1b1b}
   [data-theme=comic] #topbar{gap:8px;padding:0 2px}
 }
+
+/* ---- low-detail bitmap shown while zooming (054_lod.js) ---- */
+#lod{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;visibility:hidden}
+#lod.on{visibility:visible;will-change:transform}
+/* SVG filters are drawn by the CPU on iPad: handles go without the soft shadow on touch screens */
+.touch #overlay *{filter:none!important}
+
+/* ---- full-screen picture (press and hold to save) ---- */
+#picView{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);opacity:0;transition:opacity var(--t1)}
+#picView.show{opacity:1}
+.pvBar{display:flex;align-items:center;gap:var(--s3);padding:calc(var(--s2) + var(--safeT)) var(--s3) var(--s2);flex:none}
+.pvBar p{margin:0;font-size:var(--fs3);font-weight:600;color:var(--ink2);min-width:0}
+.pvStage{flex:1;min-height:0;display:grid;place-items:center;padding:var(--s4) var(--s4) calc(var(--s4) + var(--safeB))}
+.pvStage img,.spImg img{-webkit-touch-callout:default!important;-webkit-user-select:auto!important;user-select:auto!important;pointer-events:auto;touch-action:auto!important}
+.pvStage img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;transform:scale(.9);transition:transform var(--t3) var(--ease)}
+#picView.show img{transform:none}
+.spLink{margin-top:var(--s4);padding:var(--s3);border-radius:var(--r2);background:var(--surface2)}
+.spLink b{font-size:var(--fs3)}.spLink .note{margin:4px 0 var(--s3)}
+a.btn{text-decoration:none}
+.modal:focus{outline:0}

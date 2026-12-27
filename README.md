@@ -41,6 +41,7 @@ Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only on
 | `src/themes.css` | One token block per theme (colours, corners, card style, display font). Add a theme: copy a block, add its id and bounce to `THEME.list` in `src/js/057_theme.js`, add `th.<id>` to both dictionaries |
 | `src/ui.css` | Layout, starter tray, theme picker, phone navigation, motion styles |
 | `src/js/056_motion.js` | The spring used everywhere: JS springs, the CSS easing `--ease`, sliding highlights, list and part animations |
+| `src/js/054_lod.js` | While zooming, a bitmap of the artboard replaces the SVG; the SVG returns when the gesture ends |
 | `src/js/069_sheet.js` | Draggable phone sheets (closed / half / full) |
 | `src/js/075_starter.js` | Templates, random face, empty-artboard tray |
 | `src/js/076_safe.js` | Automatic versions, crash guard, version history |
@@ -56,3 +57,10 @@ so the app itself has to be inside the uploaded file (limit 1.5 MB).
 ### GitHub Pages
 
 The root `index.html` opens `dist/`. Turn it on under Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.
+
+### Saving a picture inside Sekai
+
+Sekai has no download. The save page offers, in this order: a full-screen picture to press and hold, copy image, a
+public link made with Sekai's `upload_image` bridge, and (last, with a warning) replacing the app with the picture file.
+`tests/qa14.py` runs the Sekai build in a mock host with the style Sekai adds to uploads (`tests/sekai_injected.html`).
+The upload link has only been tested against that mock.

@@ -9,7 +9,7 @@ const THEME = (() => {
   const active = () => pref === 'auto' ? (dark.matches ? 'midnight' : 'sunny') : pref;
   function apply() {
     const id = active(); document.documentElement.dataset.theme = id; MOTION.tune(list.find(t => t[0] === id)[1]);
-    requestAnimationFrame(() => MOTION.scan());
+    requestAnimationFrame(() => { MOTION.scan(); if (typeof LOD !== 'undefined') LOD.stale(); });
   }
   // a disc in the new theme's colours grows from the tapped spot, the theme changes underneath, the disc fades.
   // (Plain elements on purpose: the View Transition API crashed Chrome when themes were switched quickly.)
