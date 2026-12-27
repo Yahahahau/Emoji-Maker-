@@ -201,7 +201,7 @@ const EXT = (() => {
 
   // main entry: returns {ok, group?, recognized, unsorted, total, reason?}
   async function extract(it) {
-    if (!it || it.kind === 'group') return { ok: false, reason: 'ext.notLeaf' };
+    if (!it || it.kind === 'group' || it.kind === 'paint') return { ok: false, reason: 'ext.notLeaf' };
     // work on exactly what is drawn (colour map, fill/stroke/filters, warp) so the parts look identical; that look is baked into the parts
     const src = DOC.source(it);
     const s = R.itemMarkup(it).s;
@@ -340,11 +340,12 @@ const EXT = (() => {
     if (!it || DOC.isLocked(it)) return;
     const r = await extract(it);
     if (!r.ok) { U.toast(T(r.reason)); return r; }
+    if (it.er) DOC.walk(i => { if (i.kind !== 'group') i.er = JSON.parse(JSON.stringify(it.er)); }, [r.group]); // what was erased stays erased on every part
     DOC.replace(it.id, [r.group]);
     DOC.fitAncestors(r.group.id);
     DOC.select([r.group.id]); DOC.commit(); DOC.emit('all');
     // validate the result against the original right away (whole image + every part); the result shows in the inspector
-    try { const v = await validate(DOC.find(r.group.id)); r.check = v && v.ok; } catch (e) { }
+    if (!it.er) try { const v = await validate(DOC.find(r.group.id)); r.check = v && v.ok; } catch (e) { }
     DOC.emit('all');
     U.toast(T(r.flattened ? 'ext.doneFlat' : r.unsorted ? 'ext.donePartial' : 'ext.done', { n: r.total, r: r.recognized, u: r.unsorted }), 4200);
     return r;
@@ -362,9 +363,11 @@ const EXT = (() => {
     U.toast(T('ext.restored'));
   }
   // flatten selected siblings into one editable shape (exact look)
+  const paintIn = s => { let n = false; DOC.walk(i => { if (i.kind === 'paint') n = true; }, s); return n; };
   function merge() {
     const s = DOC.selected().filter(i => !DOC.isLocked(i));
     if (s.length < 2) { U.toast(T('toast.need2')); return; }
+    if (s.every(i => i.kind === 'paint')) return PAINT.mergeLayers(s); if (paintIn(s)) { U.toast(T('pt.mixMerge'), 4200); return; }
     const p = DOC.parentOf(s[0].id); if (s.some(i => DOC.parentOf(i.id) !== p)) { U.toast(T('toast.sameParent')); return; }
     const l = DOC.listOf(p), ordered = [...s].sort((a, b) => l.indexOf(a) - l.indexOf(b));
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -382,7 +385,7 @@ const EXT = (() => {
   let paperReady = false;
   function pathOp(op) {
     const s = DOC.selected().filter(i => !DOC.isLocked(i));
-    if (s.length < 2) { U.toast(T('toast.need2')); return; }
+    if (s.length < 2) { U.toast(T('toast.need2')); return; } if (paintIn(s)) { U.toast(T('pt.noPath')); return; }
     const p = DOC.parentOf(s[0].id); if (s.some(i => DOC.parentOf(i.id) !== p)) { U.toast(T('toast.sameParent')); return; }
     if (typeof paper === 'undefined') { U.toast(T('toast.noPaper')); return; }
     if (!paperReady) { paper.setup(new paper.Size(1, 1)); paperReady = true; }
@@ -409,6 +412,7 @@ const EXT = (() => {
     if (s.length < 2) { U.toast(T('toast.need2')); return; }
     const p = DOC.parentOf(s[0].id); if (s.some(i => DOC.parentOf(i.id) !== p)) { U.toast(T('toast.sameParent')); return; }
     const l = DOC.listOf(p), top = [...s].sort((a, b) => l.indexOf(b) - l.indexOf(a))[0];
+    if (paintIn([top])) { U.toast(T('pt.noClip'), 4200); return; }
     const g = DOC.group(type === 'mask' ? 'layer.maskGroup' : 'layer.clipGroup');
     if (!g) return;
     g.clip = { id: top.id, type };

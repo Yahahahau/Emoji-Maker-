@@ -86,7 +86,7 @@ const FACE = (() => {
     return { [TONES[0]]: hex(h - turn * .5, s, l + .07), [TONES[1]]: c, [TONES[2]]: hex(h + turn, s, l - .07), [TONES[3]]: hex(h + turn, s, l - .16) };
   }
   const SKINS = [null, '#ff9ec7', '#ff8f8a', '#ffb066', '#ffe9a3', '#a9e06a', '#76dcc0', '#86cbff', '#a7a4ff', '#d3a2f5', '#d9dde8', '#a97b5c'];
-  const canSkin = it => it.kind !== 'group' && DOC.colorsFor(it).filter(c => TONES.includes(c)).length >= 3;
+  const canSkin = it => it.kind !== 'group' && it.kind !== 'paint' && DOC.colorsFor(it).filter(c => TONES.includes(c)).length >= 3;
   const skinOf = it => { const c = it.colors || {}; return c[TONES[1]] && c[TONES[0]] ? c[TONES[1]] : null; };
   function setSkin(it, c) { const m = Object.assign({}, it.colors); TONES.forEach(t => delete m[t]); return Object.assign(m, skin(c)); }
   return { place, home, boxOf, wornBox, itemAt, WORN, BEHIND, RANK, head, frame, skin, SKINS, canSkin, skinOf, setSkin, kindOf };

@@ -111,7 +111,7 @@ const UNITS = (() => {
   }
 
   async function separate(it) {
-    if (!it || it.kind === 'group') return { ok: false, reason: 'ext.notLeaf' };
+    if (!it || it.kind === 'group' || it.kind === 'paint') return { ok: false, reason: 'ext.notLeaf' };
     const src = DOC.source(it), s = R.itemMarkup(it).s, v = src.vb.split(/[\s,]+/).map(Number), meta = it.kind === 'asset' ? AS.meta(it.ref) : null;
     let ways = null;
     const spec = meta && MAP[meta.id]; if (spec && !TF.isDeformed(it)) ways = mapped(spec, src.vb, s);
@@ -143,6 +143,7 @@ const UNITS = (() => {
     const it = DOC.selected()[0]; if (!it || DOC.isLocked(it)) return;
     const more = { label: T('act.extractAll'), run: () => EXT.extractSelected() }, r = await separate(it);
     if (!r.ok) { U.toast(T(r.reason), 5200, r.reason === 'ext.whole' ? more : null); return r; }
+    if (it.er) DOC.walk(i => { if (i.kind !== 'group') i.er = JSON.parse(JSON.stringify(it.er)); }, [r.group]);
     DOC.replace(it.id, [r.group]); DOC.fitAncestors(r.group.id); DOC.select([r.group.id]); DOC.commit(); DOC.emit('all');
     U.toast(T('ext.pieces', { n: r.total }), 3600); return r;
   }

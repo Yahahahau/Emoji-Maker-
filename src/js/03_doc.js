@@ -8,12 +8,14 @@ const DOC = (() => {
   const emit = (what = 'all') => listeners.forEach(f => { try { f(what); } catch (e) { console.error(e); if (typeof SAFE !== 'undefined') SAFE.report(e, 'listener'); } });
 
   /* ---- history ---- */
-  const hist = { stack: [], i: -1, max: 120 };
+  // `pic`: the paint-layer pictures each step points to, so their tiles live exactly as long as a step needs them
+  const hist = { stack: [], pic: [], i: -1, max: 120 };
+  const pictures = () => { const l = []; walk(i => { if (i.kind === 'paint') l.push(i.v); }); return l; };
   function commit() {
     const s = JSON.stringify(items);
     if (hist.stack[hist.i] === s) return;
-    hist.stack.length = hist.i + 1; hist.stack.push(s);
-    while (hist.stack.length > hist.max || (hist.stack.length > 8 && hist.stack.length * s.length > 6e7)) hist.stack.shift(); // steps and memory are both bounded
+    hist.stack.length = hist.pic.length = hist.i + 1; hist.stack.push(s); hist.pic.push(pictures());
+    while (hist.stack.length > hist.max || (hist.stack.length > 8 && hist.stack.length * s.length > 6e7) || (hist.stack.length > 6 && hist.pic[hist.i + 1] && hist.pic[hist.i + 1].length && PAINT.heavy(hist.pic))) { hist.stack.shift(); hist.pic.shift(); hist.i--; } // steps and memory are both bounded
     hist.i = hist.stack.length - 1; emit('commit');
   }
   function restore(s) { items = JSON.parse(s); sel = sel.filter(id => find(id)); emit('all'); }
@@ -43,6 +45,7 @@ const DOC = (() => {
   /* ---- content ---- */
   function source(it) {
     if (it.kind === 'shape') return it.geo ? { vb: it.vb, s: TF.geoMarkup(it.geo) } : { vb: it.vb, s: it.s };
+    if (it.kind === 'paint') return { vb: `0 0 ${it.pw} ${it.ph}`, s: PAINT.markup(Object.assign({}, it, { w: it.pw, h: it.ph })).replace('<image', `<image transform="translate(${it.pw / 2} ${it.ph / 2})"`) };
     const a = AS.get(it.ref);
     return a || { vb: '0 0 36 36', s: '<rect width="36" height="36" fill="#eee"/><path d="M8 8l20 20M28 8 8 28" stroke="#c33" stroke-width="2"/>' };
   }
@@ -50,7 +53,7 @@ const DOC = (() => {
     if (it.name) return it.name;
     if (it.nameKey) { const a = it.nameArg ? Object.fromEntries(Object.entries(it.nameArg).map(([k, v]) => [k, typeof v === 'string' && v[0] === '@' ? I18N.T(v.slice(1)) : typeof v === 'string' && v[0] === '$' ? (AS.meta(v.slice(1)) ? AS.label(AS.meta(v.slice(1))) : '') : v])) : null; return I18N.T(it.nameKey, a); }
     if (it.kind === 'group') return I18N.T('layer.group', { n: it.children.length });
-    if (it.kind === 'shape') return I18N.T('layer.shape');
+    if (it.kind === 'shape') return I18N.T('layer.shape'); if (it.kind === 'paint') return I18N.T('pt.layer', { n: '' }).trim();
     const m = AS.meta(it.ref); return m ? AS.label(m) : it.ref;
   }
   const colorsFor = it => it.kind === 'group' ? [] : U.colorsOf(source(it).s);
@@ -211,13 +214,14 @@ const DOC = (() => {
     });
     if (out.length) { sel = out; commit(); emit('all'); }
   }
-  function setItems(list, keepHistory) { items = list; sel = []; if (!keepHistory) { hist.stack = []; hist.i = -1; } commit(); emit('all'); }
+  function setItems(list, keepHistory) { items = list; sel = []; if (!keepHistory) { hist.stack = []; hist.pic = []; hist.i = -1; } commit(); emit('all'); }
   // replace one item by a list in the same place
   function replace(id, list) { const p = parentOf(id), l = listOf(p), i = l.findIndex(x => x.id === id); if (i < 0) return; l.splice(i, 1, ...list); }
   return {
     W, H, get items() { return items; }, get sel() { return sel; }, selected, find, parentOf, listOf, ancestors, walk,
     parentMatrix, contentMatrix, worldPoints, isLocked, isHidden, applyWorld, moveWorld, fitGroup, fitAncestors,
     on: f => listeners.add(f), emit, commit, undo, redo, canUndo: () => hist.i > 0, canRedo: () => hist.i < hist.stack.length - 1,
+    pictureRefs: () => [...new Set([...hist.pic.flat(), ...pictures()])],
     source, displayName, colorsFor, corners, aabb,
     make, addAsset, addShape, insertAt, select, toggleSel, selectAll, update, remove, duplicate, copy, paste, reorder, reparent, moveTo, flip, group, newFolder, ungroup, setItems, replace, detach,
     hasClip: () => !!clip

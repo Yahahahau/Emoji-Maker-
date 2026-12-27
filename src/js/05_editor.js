@@ -46,6 +46,7 @@ const ED = (() => {
   function hoverCursor(e) {
     let c = 'select';
     if (tool === 'pen') c = 'draw';
+    else if (PAINT.isTool(tool) && !spaceDown) c = 'draw';
     else if (tool === 'shape') c = 'cross';
     else if (tool === 'hand' || spaceDown) c = 'grab';
     else {
@@ -103,8 +104,8 @@ const ED = (() => {
   let glide = null;
   function fit(cover = 0, smooth = false) {
     const r = rect(); if (!r.width || !r.height) return;
-    const m = r.width < 560, tray = STARTER.height();
-    const pad = m ? 16 : 56, top = m ? (cover ? 12 : 20) : 60, bot = cover ? cover + 12 : (m ? (tray ? tray + 8 : 76) : 76 + tray);
+    const m = r.width < 560, tray = STARTER.height(), bar = STUDIO.space(); // the brush bar: under the artboard on phones, above it elsewhere
+    const pad = m ? 16 : 56, top = (m ? (cover ? 12 : 20) : 60) + bar.top, bot = cover ? cover + 12 : (m ? (bar.bottom || (tray ? tray + 8 : 76)) : 76 + tray);
     const z = U.clamp(Math.min((r.width - pad * 2) / DOC.W, (r.height - top - bot) / DOC.H), 0.1, 8);
     const to = { z, tx: (r.width - DOC.W * z) / 2, ty: top + (r.height - top - bot - DOC.H * z) / 2 };
     if (glide) { glide.stop(); glide = null; }
@@ -131,7 +132,7 @@ const ED = (() => {
 
   /* ================= Selection helpers ================= */
   const single = () => { const s = DOC.selected(); return s.length === 1 ? s[0] : null; };
-  const canDeform = it => it && it.kind !== 'group' && !DOC.isLocked(it) && !DOC.isHidden(it);
+  const canDeform = it => it && it.kind !== 'group' && it.kind !== 'paint' && !DOC.isLocked(it) && !DOC.isHidden(it);
   const PM = it => DOC.parentMatrix(it);
   const toParent = (it, x, y) => TF.ap(TF.inv(PM(it)), x, y);
   const scrOf = (it, x, y) => { const [a, b] = TF.ap(PM(it), x, y); return toScr(a, b); };   // parent-space -> screen
@@ -145,7 +146,9 @@ const ED = (() => {
   }
   // choose which item a click targets, respecting the group the user has "entered"
   function pickTarget(e, peek) {
-    const chain = chainAt(e).map(id => DOC.find(id)).filter(Boolean);
+    let chain = chainAt(e).map(id => DOC.find(id)).filter(Boolean);
+    // paint layers are hit where there is paint, not over their whole square
+    const pl = PAINT.hit(...toDoc(e.clientX, e.clientY), chain[0] && chain[0].id); if (pl) chain = [pl, ...DOC.ancestors(pl.id).reverse()];
     if (!chain.length) return null;
     if (e.ctrlKey || e.metaKey) return chain.find(i => !DOC.isLocked(i)) || chain[0];
     const first = DOC.selected()[0];
@@ -190,7 +193,7 @@ const ED = (() => {
         else { const y = toScr(0, g.y)[1]; h += `<line x1="0" y1="${y}" x2="${r.width}" y2="${y}" class="guide"/>`; }
       });
     }
-    const s = DOC.selected().filter(i => !DOC.isHidden(i));
+    const s = PAINT.isTool(tool) ? [] : DOC.selected().filter(i => !DOC.isHidden(i)); // no boxes and handles in the way of a brush
     // context: outline of the entered group
     const first = s[0], ctxG = first && DOC.parentOf(first.id);
     if (ctxG) h += outline(DOC.worldPoints(ctxG).slice(0, 4).map(([x, y]) => toScr(x, y)), 'stroke-dasharray="2 4" opacity=".55"');
@@ -453,10 +456,13 @@ const ED = (() => {
   let lastChain = [];
   function onDown(e) {
     if (e.button === 2) return;
+    if (PAINT.reject(e)) return; // a palm on the glass while the pen draws
     retarget = null;
     if (glide) { glide.stop(); glide = null; }
     if (vpFast && !pointers.size) { commitVP(); retarget = { e, at: document.elementFromPoint(e.clientX, e.clientY) || e.target }; }  // the SVG has just moved: look again at what is under the finger
     lastChain = chainAt(e);
+    // the hand landed before the pen: the pen wins, whatever the hand had started is taken back
+    if (e.pointerType === 'pen' && PAINT.isTool(tool) && [...pointers.values()].some(p => p.type === 'touch')) { PAINT.cancel(); pointers.clear(); st = null; }
     UI.closeFloating();
     stage.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
@@ -469,6 +475,10 @@ const ED = (() => {
       const u = 1 / vp.z, stab = INK.Stabilizer(pen.auto ? INK.params(pen.set, u).stabR : 0);
       st = { type: 'pen', raw: [], view: [], u, stab, pType: e.pointerType || 'mouse', pMin: 1, pMax: 0, prev: null };
       penPoint(dx, dy, e); drawPenPreview(); return;
+    }
+    if (PAINT.isTool(tool)) {
+      if (e.pointerType === 'touch' && PAINT.fingerPans()) { st = { type: 'pan', c0: [e.clientX, e.clientY], t0: [vp.tx, vp.ty] }; return; }
+      if (PAINT.down(e)) st = { type: 'brush' }; return;
     }
     if (tool === 'shape') { st = { type: 'shape', p0: [dx, dy], p1: [dx, dy] }; return; }
     const hEl = targetOf(e).closest && targetOf(e).closest('[data-h]');
@@ -567,6 +577,7 @@ const ED = (() => {
     if (!st) return;
     if (st.type === 'pinch' || st.type === 'pinchView') { movePinch(); return; }
     // pen needs every sample; everything else is coalesced to one update per animation frame
+    if (st.type === 'brush') return PAINT.move(e);
     if (st.type === 'pen') return moveStep(e);
     pendMove = e;
     if (!moveRaf) moveRaf = requestAnimationFrame(flushMove);
@@ -767,6 +778,7 @@ const ED = (() => {
     const fitCommit = list => { list.forEach(i => DOC.fitAncestors(i.id)); DOC.commit(); DOC.emit('items'); };
     switch (s.type) {
       case 'pan': commitVP(); if (s.tap && tool !== 'hand') DOC.select([]); break;
+      case 'brush': PAINT.up(e); break;
       case 'move': if (s.moved) fitCommit(s.items); else if (s.clickSelect) DOC.select([s.clickSelect]); else if (s.deselectOnUp) DOC.toggleSel(s.hit); break;
       case 'resize': case 'rotate': case 'skew': case 'pivot': fitCommit([s.it]); break;
       case 'mscale': case 'rotateM': fitCommit(s.items); break;
@@ -785,11 +797,12 @@ const ED = (() => {
   function startPinch() {
     const prev = st, info = pinchInfo(), s = DOC.selected().filter(i => !DOC.isLocked(i));
     let onItems = false;
-    if (s.length && mode === 'free') {
+    if (s.length && mode === 'free' && !PAINT.isTool(tool)) {
       if (prev && ['move', 'resize', 'rotate'].includes(prev.type)) onItems = true;
       else { const b = DOC.aabb(s), [mx, my] = toDoc(...info.m); onItems = mx > b.x0 - 24 && mx < b.x1 + 24 && my > b.y0 - 24 && my < b.y1 + 24; }
     }
     if (prev && prev.type === 'pen') drawLayer.innerHTML = '';
+    if (prev && prev.type === 'brush') PAINT.cancel();
     if (prev && prev.type === 'move' && prev.base) { prev.items.forEach((it, i) => Object.assign(it, prev.base[i])); endLift(); }
     unlockCursor();
     if (onItems) { const b = DOC.aabb(s); st = { type: 'pinch', items: s, base: s.map(i => ({ U: TF.unitMatrix(i) })), c: [b.cx, b.cy], i0: info, m0: toDoc(...info.m) }; emit('busy'); }
@@ -907,7 +920,7 @@ const ED = (() => {
   function inkApply(it, patch, commit = true) {
     if (!it || !it.ink || it.geo) return false;
     const ink = it.ink = Object.assign({}, it.ink, patch);
-    const built = INK.build(ink.raw, { set: ink.set, u: ink.u, width: ink.w, color: ink.c, pressure: ink.pr });
+    const built = INK.build(ink.raw, { set: ink.set, u: ink.u, width: ink.w, color: ink.c, pressure: ink.pr, brush: ink.b });
     const vb = it.vb.split(/[\s,]+/).map(Number), b = built.bbox, pad = 2 * ink.u;
     const nx0 = Math.min(vb[0], b.x0 - pad), ny0 = Math.min(vb[1], b.y0 - pad), nx1 = Math.max(vb[0] + vb[2], b.x1 + pad), ny1 = Math.max(vb[1] + vb[3], b.y1 + pad);
     if (nx0 < vb[0] - 1e-6 || ny0 < vb[1] - 1e-6 || nx1 > vb[0] + vb[2] + 1e-6 || ny1 > vb[1] + vb[3] + 1e-6) {
@@ -924,7 +937,7 @@ const ED = (() => {
   /* smooth any path item again: pen strokes are rebuilt from their samples, other shapes are
      converted to editable paths and each sub-path is re-fitted */
   function smoothItem(it, set) {
-    if (!it || it.kind === 'group' || DOC.isLocked(it)) return false;
+    if (!it || it.kind === 'group' || it.kind === 'paint' || DOC.isLocked(it)) return false;
     if (it.ink && !it.geo) return inkApply(it, { set: Object.assign({}, set) });
     if (mode !== 'nodes' && !toEditableShape(it)) { U.toast(T('toast.noPaths')); return false; }
     if (!it.geo) return false;
@@ -970,7 +983,7 @@ const ED = (() => {
   function setTool(t) {
     if (t !== 'select' && (mode === 'warp' || mode === 'persp' || mode === 'nodes')) applyMode();
     tool = t; unlockCursor();
-    setStageCursor(t === 'hand' ? 'grab' : t === 'pen' ? 'draw' : t === 'shape' ? 'cross' : 'select');
+    setStageCursor(t === 'hand' ? 'grab' : t === 'pen' || PAINT.isTool(t) ? 'draw' : t === 'shape' ? 'cross' : 'select');
     drawOverlay(); emit('tool');
   }
   function setOpt(k, v) {
@@ -1030,12 +1043,16 @@ const ED = (() => {
       const [ox, oy] = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
       s.forEach(it => DOC.moveWorld(it, ox, oy)); DOC.emit('items'); nudgeCommit(s); return;
     }
+    if (PAINT.isTool(tool) && (k === ']' || k === '[')) { STUDIO.nudgeSize(k === ']' ? 1 : -1, e.shiftKey); return; }
     if (k === ']') DOC.reorder(e.shiftKey ? 'top' : 1);
     else if (k === '[') DOC.reorder(e.shiftKey ? 'bottom' : -1);
     else if (k === 'h' && e.shiftKey) DOC.flip('h');
     else if (k === 'v' && e.shiftKey) DOC.flip('v');
     else if (k === 'v') setTool('select');
-    else if (k === 'p' || k === 'b') setTool('pen');
+    else if (k === 'p') setTool('pen');
+    else if (k === 'b') setTool('brush');
+    else if (k === 'x') setTool('erase');
+    else if (k === 'u') setTool('smudge');
     else if (k === 's') setTool('shape');
     else if (k === 'h') setTool('hand');
     else if (k === 'o') { pivotEdit = !pivotEdit; drawOverlay(); emit('mode'); }
@@ -1081,10 +1098,11 @@ const ED = (() => {
       const cur = single();
       // double-click a group to step into it; double-click a shape to edit its nodes
       if (cur && cur.kind === 'group') { const chain = lastChain; const childId = chain.find(id => { const p = DOC.parentOf(id); return p && p.id === cur.id; }); if (childId) { DOC.select([childId]); return; } }
+      if (cur && cur.kind === 'paint' && tool === 'select') return STUDIO.enter();
       if (cur && cur.kind !== 'group' && !DOC.isLocked(cur) && lastChain.includes(cur.id) && mode === 'free') setMode('nodes');
     });
     window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; if (!st) setStageCursor(tool === 'hand' ? 'grab' : tool === 'pen' ? 'draw' : tool === 'shape' ? 'cross' : 'select'); } });
+    window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; if (!st) setStageCursor(tool === 'hand' ? 'grab' : tool === 'pen' || PAINT.isTool(tool) ? 'draw' : tool === 'shape' ? 'cross' : 'select'); } });
     new ResizeObserver(U.debounce(() => { if (!api.userZoomed) fit(); else drawOverlay(); emit('resize'); }, 50)).observe(wrap);
     setOpt('grid', opts.grid); LOD.init(ovl);
     DOC.on(w => {
@@ -1096,7 +1114,7 @@ const ED = (() => {
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({
     init, fit, zoomAt, zoomTo, toDoc, toScr, viewCenter, drawOverlay, setTool, setOpt, SHAPES,
     setMode, applyMode, cancelMode, warpRes, setDeform, canDeform, nodeOp, toEditableShape,
-    get tool() { return tool; }, get mode() { return mode; }, get vp() { return vp; },
+    get tool() { return tool; }, get drawLayer() { return drawLayer; }, get panning() { return spaceDown || !!(st && st.type === 'pan'); }, get mode() { return mode; }, get vp() { return vp; },
     get busy() { return !!(st && ['move', 'resize', 'mscale', 'rotate', 'rotateM', 'skew', 'pinch', 'warp', 'persp', 'pivot', 'node', 'ctrl'].includes(st.type) && (st.type !== 'move' || st.moved)); },
     get nodeSelCount() { return nodeSel.size; },
     opts, pen, shapeOpt, inkApply, smoothItem, get multi() { return multiMode; }, set multi(v) { multiMode = v; emit('opts'); },

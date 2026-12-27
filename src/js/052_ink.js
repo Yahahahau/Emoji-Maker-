@@ -196,7 +196,7 @@ const INK = (() => {
   }
 
   /* variable-width outline from the fitted centre line + smoothed pressure samples */
-  function outline(segs, samples, wAt, u) {
+  function outline(segs, samples, wAt, u, cap0 = 'round') {
     // pressure by arc fraction
     const cum = [0]; for (let i = 1; i < samples.length; i++) cum.push(cum[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
     const T = cum[cum.length - 1] || 1;
@@ -207,7 +207,7 @@ const INK = (() => {
     segs.forEach((b, si) => {
       const n = Math.max(2, Math.ceil(segLen[si] / (1.5 * u)));
       for (let i = si ? 1 : 0; i <= n; i++) {
-        const t = i / n, p = bez(b, t), tg = norm(bez1(b, t)), nr = [-tg[1], tg[0]], w = wAt(prAt((acc + segLen[si] * t) / LT)) / 2;
+        const t = i / n, p = bez(b, t), tg = norm(bez1(b, t)), nr = [-tg[1], tg[0]], w = wAt(prAt((acc + segLen[si] * t) / LT), tg, acc + segLen[si] * t, LT) / 2;
         if (i === 0 && prevN && dot(prevN, nr) < 0.97) {   // round join at a corner
           let a0 = Math.atan2(prevN[1], prevN[0]), a1 = Math.atan2(nr[1], nr[0]); let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
           const k = Math.ceil(Math.abs(da) / (Math.PI / 10));
@@ -219,9 +219,9 @@ const INK = (() => {
     });
     // round caps
     const cap = (p, nr, w, fromLeft) => { const pts = [], a0 = Math.atan2(nr[1], nr[0]); for (let j = 1; j < 10; j++) { const a = a0 + (fromLeft ? -1 : 1) * Math.PI * j / 10; pts.push(add(p, mul([Math.cos(a), Math.sin(a)], w))); } return pts; };
-    const sEnd = segs[segs.length - 1][3], tEnd = norm(bez1(segs[segs.length - 1], 1)), nEnd = [-tEnd[1], tEnd[0]], wEnd = wAt(prAt(1)) / 2;
-    const sSt = segs[0][0], tSt = norm(bez1(segs[0], 0)), nSt = [-tSt[1], tSt[0]], wSt = wAt(prAt(0)) / 2;
-    const ring = [...L, ...cap(sEnd, nEnd, wEnd, true), ...Rr.reverse(), ...cap(sSt, mul(nSt, -1), wSt, true)];
+    const sEnd = segs[segs.length - 1][3], tEnd = norm(bez1(segs[segs.length - 1], 1)), nEnd = [-tEnd[1], tEnd[0]], wEnd = wAt(prAt(1), tEnd, LT, LT) / 2;
+    const sSt = segs[0][0], tSt = norm(bez1(segs[0], 0)), nSt = [-tSt[1], tSt[0]], wSt = wAt(prAt(0), tSt, 0, LT) / 2;
+    const flat = cap0 === 'flat', ring = [...L, ...(flat ? [] : cap(sEnd, nEnd, wEnd, true)), ...Rr.reverse(), ...(flat ? [] : cap(sSt, mul(nSt, -1), wSt, true))];
     ring.push(ring[0]);
     // fit the ring in pieces split at sharp turns so joins stay crisp
     const pts = resample(ring.map(p => [p[0], p[1], 0]), 0.9 * u), cs = corners(pts, 3, 70), out = [];
@@ -229,8 +229,23 @@ const INK = (() => {
     return out;
   }
 
-  /* raw [[x,y,p]] → { markup(ox,oy), bbox, info } */
+  /* raw [[x,y,p,speed,tilt]] → { markup(ox,oy), bbox, info }. With o.brush the width follows that brush: dynamics, taper, nib, caps */
   function build(raw, o) {
+    const B = o.brush;
+    if (B) {
+      const W = o.width, r = refine(STROKE.widths(raw, B, o.pressure), o.set, o.u, false), Lin = B.tIn / 100 * 14 * Math.max(4, W) * .5, Lout = B.tOut / 100 * 14 * Math.max(4, W) * .5, m = B.tMin / 100, ea = t => t >= 1 ? 1 : 1 - (1 - t) * (1 - t);
+      const an = B.ang * Math.PI / 180, nib = B.asp < 99, ca = Math.cos(an), sa = Math.sin(an), k = B.asp / 100;
+      const wAt = (f, tg, s, L) => { let t = 1; if (tg && L > W * .7) { const fit = Math.min(1, L / (Lin + Lout + 1e-6)); if (Lin) t = ea(s / (Lin * fit)); if (Lout) t = Math.min(t, ea((L - s) / (Lout * fit))); t = m + (1 - m) * t; } let n = 1; if (nib && tg) { const x = tg[0] * ca + tg[1] * sa, y = -tg[0] * sa + tg[1] * ca; n = Math.hypot(y, x * k); } return Math.max(.12, W * f * t * n); };
+      if (!r.dot && (B.size_p || B.size_v || B.size_t || B.tIn || B.tOut || nib || B.simP)) {
+        const ol = outline(r.segs, r.samples, wAt, o.u, B.cap), b = bboxOf(ol);
+        return { bbox: b, d: (ox = 0, oy = 0) => segsD(ol, ox, oy, true), info: { anchors: r.segs.length + 1, corners: r.corners, outline: ol.length }, markup: (ox = 0, oy = 0) => `<path d="${segsD(ol, ox, oy, true)}" fill="${o.color}"/>` };
+      }
+      if (r.dot) { const [x, y, f] = r.dot, q = Math.max(.3, W * f / 2); if (nib) { const X = q * ca, Y = q * sa, x2 = -q * k * sa, y2 = q * k * ca, D = (ox, oy) => `M${F(x - X - x2 - ox)} ${F(y - Y - y2 - oy)}L${F(x + X - x2 - ox)} ${F(y + Y - y2 - oy)}L${F(x + X + x2 - ox)} ${F(y + Y + y2 - oy)}L${F(x - X + x2 - ox)} ${F(y - Y + y2 - oy)}Z`; return { bbox: { x0: x - q, y0: y - q, x1: x + q, y1: y + q }, info: { anchors: 1, corners: 0 }, d: D, markup: (ox = 0, oy = 0) => `<path d="${D(ox, oy)}" fill="${o.color}"/>` }; }
+        return { bbox: { x0: x - q, y0: y - q, x1: x + q, y1: y + q }, info: { anchors: 1, corners: 0 }, d: (ox = 0, oy = 0) => `M${F(x - q - ox)} ${F(y - oy)}a${F(q)} ${F(q)} 0 1 0 ${F(2 * q)} 0a${F(q)} ${F(q)} 0 1 0 ${F(-2 * q)} 0Z`, markup: (ox = 0, oy = 0) => `<circle cx="${F(x - ox)}" cy="${F(y - oy)}" r="${F(q)}" fill="${o.color}"/>` }; }
+      const b = bboxOf(r.segs), h = W / 2, cp = B.cap === 'flat' ? 'butt' : 'round';
+      return { bbox: { x0: b.x0 - h, y0: b.y0 - h, x1: b.x1 + h, y1: b.y1 + h }, info: { anchors: r.segs.length + 1, corners: r.corners }, d: (ox = 0, oy = 0) => segsD(outline(r.segs, r.samples, () => W, o.u, B.cap), ox, oy, true),
+        markup: (ox = 0, oy = 0) => `<path d="${segsD(r.segs, ox, oy)}" fill="none" stroke="${o.color}" stroke-width="${F(W)}" stroke-linecap="${cp}" stroke-linejoin="round"/>` };
+    }
     const r = refine(raw, o.set, o.u, false), color = o.color, W = o.width;
     const minW = 0.18, wAt = p => W * (o.pressure ? minW + (1 - minW) * Math.pow(Math.max(0, Math.min(1, p)), 0.75) : 1);
     if (r.dot) {

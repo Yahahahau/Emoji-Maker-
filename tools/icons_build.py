@@ -16,7 +16,7 @@ SOLAR = dict(dice='dice', history='history', command='command', undo='undo-left'
   save='diskette', file='file-plus', folder='folder', info='info-circle', keyboard='keyboard', sliders='tuning-2', grid='grid-3x3', guides='ruler-angular', target='target', transform='structure', reset='restart',
   alignL='align-left', alignCH='align-horizontal-center', alignR='align-right', alignT='align-top', alignCV='align-vertical-center', alignB='align-bottom', align='align-horizontal-center',
   distH='align-horizontal-spacing', distV='align-vertical-spacing', image='gallery', code='code', collection='library', bookmarkPlus='bookmark-plus', wand='magic-stick-3',
-  opSubtract='subtract-minimalistic', opIntersect='intersect-minimalistic', clip='crop')
+  brush='paint-brush', flat='flat-brush', eraser='eraser', drops='waterdrops', stars='stars', opSubtract='subtract-minimalistic', opIntersect='intersect-minimalistic', clip='crop')
 line = lambda d, w=1.5, o='': f'<path{o} fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="{w}" d="{d}"/>'
 solid = lambda d: f'<path fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" d="{d}"/>'
 box = lambda x, y, w, h, r=2.5, o='': f'<rect{o} fill="currentColor" x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/>'
@@ -24,6 +24,10 @@ dot = lambda x, y, r, o='': f'<circle{o} fill="currentColor" cx="{x}" cy="{y}" r
 H = ' opacity=".5"'
 half = lambda s: f'<g opacity=".5">{s}</g>'
 OWN = dict(
+  smudge='<path opacity=".5" fill="currentColor" d="M2 18.300c0-3 3-3.600 6.200-4.300 2.500-.6 4.300-1.500 4.300-3l6.500 1.200c.6 3.800-2.600 6-6.600 7.200-4.800 1.500-10.400 1.700-10.400-1.100"/><path fill="currentColor" d="M12.200 11.800V4.600a2.600 2.600 0 0 1 5.200 0v3.300l2.300.9c1.200.5 1.900 1.700 1.700 3l-.3 2.300a3.400 3.400 0 0 1-3.400 3h-2.500c-1.900 0-3-1.300-3-2.900z"/>',
+  studio=line('M4 7h5M15 7h5M4 17h9M19 17h1', 2, H) + dot(12, 7, 2.900) + dot(16, 17, 2.900) + line('M4 12h16', 2, H) + dot(7.500, 12, 2.900),
+  brushPlus='@brush' + line('M18.500 14.500v6M15.500 17.500h6', 2),
+  checker=box(3, 3, 6, 6, 1.5) + box(9, 9, 6, 6, 1.5) + box(15, 3, 6, 6, 1.5) + box(3, 15, 6, 6, 1.5) + box(15, 15, 6, 6, 1.5) + box(9, 3, 6, 6, 1.5, H) + box(3, 9, 6, 6, 1.5, H) + box(15, 9, 6, 6, 1.5, H) + box(9, 15, 6, 6, 1.5, H),
   x=line('M6.5 6.5l11 11M17.5 6.5l-11 11', 2.2), check=line('m5.5 12.5 4.2 4.2 8.8-9', 2.2), plus=line('M12 5.5v13M5.5 12h13', 2.2), minus=line('M5.5 12h13', 2.2),
   chev=line('m7 9.5 5 5 5-5', 2.2), caret=line('m7.5 10 4.5 4.5 4.5-4.5', 2.2), back2=line('m14.5 7-5 5 5 5', 2.2),
   grip=''.join(dot(x, y, 1.5) for x in (9, 15) for y in (6, 12, 18)),
@@ -44,6 +48,7 @@ OWN = dict(
   mask=box(2, 2, 20, 20, 5, H) + dot(12, 12, 5.5))
 raw = {k: SRC[v + '-bold-duotone']['body'] for k, v in SOLAR.items()} | OWN
 raw['musicOff'] = raw['musicOff'].replace('@music', half(re.sub(r' opacity="[^"]*"', '', raw['music'])))
+raw['brushPlus'] = raw['brushPlus'].replace('@brush', '<g transform="scale(.8)">' + raw['brush'] + '</g>')
 # hairline drawings get a little weight so they hold up next to the solid ones at 18-20 px
 for k in ('undo', 'redo', 'export', 'reset', 'fit', 'code'): raw[k] = f'<g stroke="currentColor" stroke-width=".7">{raw[k]}</g>'.replace('opacity=".5"', 'opacity=".6"')
 with tempfile.TemporaryDirectory() as t:

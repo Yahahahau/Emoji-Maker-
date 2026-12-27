@@ -80,6 +80,7 @@ const R = (() => {
     return p.shapes.map(s => TF.geoD(s)).join(' ');
   }
   function inner(it, pfx = '', live = false) {
+    if (it.kind === 'paint') return PAINT.markup(it, live);
     if (it.kind === 'group') {
       const sx = it.w / it.bw, sy = it.h / it.bh;
       let kids = it.children, defs = '', open = '', close = '';
@@ -98,7 +99,7 @@ const R = (() => {
     let s = U.recolor(src.s, it.colors);
     if (it.style) s = applyStyle(s, it.style, it, src.vb);
     if (TF.isDeformed(it)) { try { s = TF.deform(TF.prepare(src.vb, s), it); } catch (e) { console.warn('deform failed', e); } }
-    s = U.prefixIds(s, pfx + it.id + '_');
+    s = PAINT.masked(it, U.prefixIds(s, pfx + it.id + '_'), src.vb, pfx + it.id + '_er');
     return `<svg x="${f(-it.w / 2)}" y="${f(-it.h / 2)}" width="${f(it.w)}" height="${f(it.h)}" viewBox="${src.vb}" preserveAspectRatio="none" overflow="visible">${s}</svg>`;
   }
   function full(it, pfx = '', live = false) {
@@ -107,8 +108,10 @@ const R = (() => {
     return `<g transform="${transformOf(it)}"${op}${live ? ` data-id="${it.id}"` : ''}>${inner(it, pfx, live)}</g>`;
   }
   function contentKey(it) {
+    if (it.kind === 'paint') { const s = PAINT.session; return 'p' + it.v + it.w + ',' + it.h + (s && s.id === it.id && !s.fade ? 'x' : ''); }
+    const er = it.er ? '|er' + it.er.reduce((n, e) => n + e.d.length, it.er.length * 7) : '';
     if (it.kind === 'group') return 'g' + it.w + ',' + it.h + ',' + it.bw + ',' + it.bh + JSON.stringify(it.children) + JSON.stringify(it.clip || null);
-    return it.kind + (it.ref || '') + it.w + ',' + it.h + JSON.stringify(it.colors) + JSON.stringify(it.style || null) + (it.warp ? JSON.stringify(it.warp) : '') + (it.persp ? it.persp.join(',') : '')
+    return er + it.kind + (it.ref || '') + it.w + ',' + it.h + JSON.stringify(it.colors) + JSON.stringify(it.style || null) + (it.warp ? JSON.stringify(it.warp) : '') + (it.persp ? it.persp.join(',') : '')
       + (it.kind === 'shape' ? (it.geo ? JSON.stringify(it.geo.shapes) + it.geo.tpl.length : it.s.length + it.vb + it.s.slice(0, 80) + it.s.slice(-80)) : '');
   }
 
@@ -129,7 +132,7 @@ const R = (() => {
     if (k !== n.key) { n.g.innerHTML = inner(it, '', true); n.key = k; }
     return n.g;
   }
-  function nodeOf(id) { return layer.querySelector(`[data-id="${CSS.escape(id)}"]`); }
+  function nodeOf(id) { const q = `[data-id="${CSS.escape(id)}"]`, s = PAINT.session; return layer.querySelector(q) || (s && s.ag.querySelector(q)); }
   function syncNested(it) {
     const el = nodeOf(it.id); if (!el) return null;
     el.setAttribute('transform', transformOf(it));
@@ -142,23 +145,25 @@ const R = (() => {
   function sync() {
     const live = new Set(), fresh = [], all = new Set(); let prev = null;
     DOC.walk(it => { all.add(it.id); });
-    subKeys.clear();
+    subKeys.clear(); let box = layer; const cut = PAINT.split(); // while a paint layer is in the hand, what lies above it lives in a second stage
     DOC.items.forEach(it => {
       // really new parts pop in; strokes, and parts that only moved into/out of a folder, do not
-      if (!nodes.has(it.id) && it.kind !== 'shape' && !known.has(it.id) && !(it.children || []).some(c => known.has(c.id))) fresh.push(it);
+      if (!nodes.has(it.id) && it.kind !== 'shape' && it.kind !== 'paint' && !known.has(it.id) && !(it.children || []).some(c => known.has(c.id))) fresh.push(it);
       const g = syncItem(it); live.add(it.id);
-      const expected = prev ? prev.nextSibling : layer.firstChild;
-      if (expected !== g) layer.insertBefore(g, expected);
-      prev = g;
+      const expected = prev ? prev.nextSibling : box.firstChild;
+      if (expected !== g || g.parentNode !== box) box.insertBefore(g, expected);
+      prev = g; if (cut && cut.id === it.id) { box = cut.g; prev = null; }
     });
     for (const [id, n] of nodes) if (!live.has(id)) { nodes.delete(id); all.has(id) ? n.g.remove() : MOTION.exitNode(n.g); }
-    known = all;
+    known = all; PAINT.nested();
     if (fresh.length && fresh.length < 40) fresh.forEach((it, i) => MOTION.popItem(it, Math.min(i * 55, 420)));
   }
   function transformOnly(it) { const n = nodes.get(it.id); const el = n ? n.g : nodeOf(it.id); if (el) el.setAttribute('transform', transformOf(it)); }
 
   /* ---- export ---- */
-  function exportSVG({ bg = null, size = null, credit = true } = {}) {
+  // paint layers go in as embedded pictures (call PAINT.prepare() first) or, for a pure vector file, not at all
+  function exportSVG(o = {}) { return PAINT.asFile(() => writeSVG(o), o.vectorOnly); }
+  function writeSVG({ bg = null, size = null, credit = true } = {}) {
     const W = DOC.W, H = DOC.H, used = new Set();
     DOC.walk(it => { if (it.kind === 'asset') used.add((AS.meta(it.ref) || {}).src); if (it.kind === 'shape' && it.from) used.add(it.from); });
     const cred = [];

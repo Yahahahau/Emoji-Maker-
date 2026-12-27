@@ -76,7 +76,7 @@ def build(name):
     data += '<script type="application/json" id="cursor-data">' + j(json.load(open('cursors/cursors.json'))) + '</script>\n'
   if t['music'] and os.path.exists('music/my_heart.mp3'):
     data += '<script type="application/octet-stream" id="music-data" data-mime="audio/mpeg">' + base64.b64encode(open('music/my_heart.mp3', 'rb').read()).decode() + '</script>\n'
-  css = '\n'.join(open(f).read() for f in ('src/style.css', 'src/themes.css', 'src/ui.css'))
+  css = '\n'.join(open(f).read() for f in ('src/style.css', 'src/themes.css', 'src/ui.css', 'src/brush.css'))
   vendor = '/*! svgpath v2.6.0 | MIT | github.com/fontello/svgpath */\n' + open('vendor/svgpath.min.js').read() + '\n' + open('vendor/paper-core.min.js').read()
   if t.get('no_network'):
     # Paper.js has one helper that loads SVG/JSON from a URL (never used by this app). Sekai forbids runtime network

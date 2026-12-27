@@ -1,4 +1,4 @@
-const APP_VERSION = '2.4';
+const APP_VERSION = '3.0';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;
@@ -120,7 +120,9 @@ const IO = (() => {
       ta.remove();
     }
   }
+  // pictures go through the compositor when the document holds paint layers
   function svgToPng(svg, px) {
+    if (PAINT.live().length) return PAINT.png(px, ex.bg === 'transparent' ? null : ex.bg === 'white' ? '#ffffff' : ex.color);
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
       img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(img, 0, 0, px, px); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error(T('io.pngFail'))), 'image/png'); };
@@ -132,7 +134,7 @@ const IO = (() => {
   /* ---- export ---- */
   const ex = Object.assign({ fmt: 'png', size: 1024, bg: 'transparent', color: '#ffffff', name: 'my-emoji' }, U.store.get('em.export', {}));
   function exportDialog() {
-    let any = false; DOC.walk(i => { if (!i.hide && i.kind !== 'group') any = true; });
+    let any = false; DOC.walk(i => { if (!i.hide && i.kind !== 'group') any = true; }); const paint = PAINT.live().filter(i => !DOC.isHidden(i) && !PAINT.isEmpty(i.v)).length;
     if (!any) { U.toast(T('io.empty')); return; }
     const F = { png: ['PNG', 'io.f.png'], svg: ['SVG', 'io.f.svg'], json: ['JSON', 'io.f.json'] };
     open(`${head(T('io.exportTitle'))}
@@ -141,36 +143,41 @@ const IO = (() => {
         <div class="frow"><span class="flab">${esc(T('io.format'))}</span><div class="seg tall" id="exFmt">${Object.entries(F).map(([k, [n, d]]) => `<button data-v="${k}"><b>${n}</b><small>${esc(T(d))}</small></button>`).join('')}</div></div>
         <div class="frow" id="rowSize"><span class="flab">${esc(T('io.resolution'))}</span><div class="fline"><div class="seg" id="exSize">${[256, 512, 1024, 2048].map(z => `<button data-v="${z}">${z}</button>`).join('')}</div><label class="field exPx"><input id="exSizeIn" type="number" min="16" max="4096" step="1" aria-label="${esc(T('io.resolution'))}"><em>px</em></label></div></div>
         <div class="frow" id="rowBg"><span class="flab">${esc(T('io.background'))}</span><div class="fline"><div class="seg" id="exBg"><button data-v="transparent">${esc(T('io.bg.none'))}</button><button data-v="white">${esc(T('set.bg.white'))}</button><button data-v="color">${esc(T('io.bg.color'))}</button></div><button class="cbtn" id="exColor" aria-label="${esc(T('io.bg.color'))}" data-tip="${esc(T('io.bg.color'))}"></button></div></div>
+        ${paint ? `<div class="frow" id="rowVec"><label class="toggle"><span>${esc(T('pt.vecOnly'))}<br><span class="note">${esc(T('pt.vecOnlyD', { n: paint }))}</span></span><input type="checkbox" id="exVec" ${ex.vec ? 'checked' : ''}></label></div>` : ''}
         <div class="frow"><label class="flab" for="exName">${esc(T('io.filename'))}</label><div class="fext"><input class="inp" id="exName"><span id="exExt"></span></div></div>
         <div class="note" id="exNote"></div>
       </div></div>
       <div class="mFoot"><button class="btn" id="exCopy">${icon('code')}<span class="lbl">${esc(T('io.copySvg'))}</span></button><span class="grow"></span><button class="btn solid" id="exPrevBtn">${icon('image')}<span class="lbl">${esc(T('sp.open'))}</span></button><button class="btn primary" id="exGo">${icon('export')}<span class="lbl">${esc(T('io.save'))}</span></button></div>`);
     box().classList.add('wide');
     const bgVal = () => ex.bg === 'transparent' ? null : ex.bg === 'white' ? '#ffffff' : ex.color;
-    const sync = () => {
+    const vec = () => paint > 0 && ex.fmt === 'svg' && !!ex.vec; let shot = 0;
+    const sync = async () => {
       U.store.set('em.export', ex);
       box().querySelectorAll('#exFmt button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.fmt));
       box().querySelectorAll('#exSize button').forEach(b => b.classList.toggle('on', +b.dataset.v === ex.size));
       box().querySelectorAll('#exBg button').forEach(b => b.classList.toggle('on', b.dataset.v === ex.bg));
       $('#exExt').textContent = '.' + ex.fmt; $('#exSizeIn').value = ex.size; $('#exColor').style.setProperty('--c', ex.color); $('#exColor').style.display = ex.bg === 'color' ? '' : 'none';
       $('#rowSize').style.display = ex.fmt === 'png' ? '' : 'none'; $('#rowBg').style.display = ex.fmt === 'json' ? 'none' : '';
-      const svg = R.exportSVG({ bg: bgVal() });
-      $('#exPrev').innerHTML = `<img alt="${esc(T('io.preview'))}" src="${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}">`;
-      $('#exNote').textContent = ex.fmt === 'svg' ? T('io.noteSvg', { kb: Math.round(svg.length / 1024) }) : ex.fmt === 'png' ? T('io.notePng', { s: ex.size }) + (ex.bg === 'transparent' ? ' · ' + T('io.bg.none') : '') : T('io.noteJson');
+      if ($('#rowVec')) $('#rowVec').style.display = ex.fmt === 'svg' ? '' : 'none'; const my = ++shot; if (paint) { await PAINT.prepare(); if (my !== shot || !$('#exPrev')) return; }
+      const svg = R.exportSVG({ bg: bgVal(), vectorOnly: vec() });
+      if (paint && !vec()) { const c = await PAINT.render(512, bgVal()); if (my !== shot || !$('#exPrev')) return; $('#exPrev').innerHTML = ''; c.setAttribute('role', 'img'); c.setAttribute('aria-label', T('io.preview')); $('#exPrev').appendChild(c); }
+      else $('#exPrev').innerHTML = `<img alt="${esc(T('io.preview'))}" src="${URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))}">`;
+      $('#exNote').textContent = ex.fmt === 'svg' ? T('io.noteSvg', { kb: Math.round(svg.length / 1024) }) + (paint ? ' · ' + T(vec() ? 'pt.noteVec' : 'pt.noteMix', { n: paint }) : '') : ex.fmt === 'png' ? T('io.notePng', { s: ex.size }) + (ex.bg === 'transparent' ? ' · ' + T('io.bg.none') : '') : T('io.noteJson');
     };
     box().onclick = e => {
       if (e.target.closest('[data-close]')) return closeModal();
       const b = e.target.closest('.seg button');
       if (b) { const p = b.parentElement.id; if (p === 'exFmt') ex.fmt = b.dataset.v; if (p === 'exSize') ex.size = +b.dataset.v; if (p === 'exBg') ex.bg = b.dataset.v; sync(); }
     };
+    if ($('#exVec')) $('#exVec').onchange = e => { ex.vec = e.target.checked; sync(); };
     $('#exSizeIn').onchange = e => { ex.size = U.clamp(Math.round(+e.target.value || 512), 16, 4096); sync(); };
     $('#exColor').onclick = e => { const start = ex.color; CS.open({ color: start, anchor: e.currentTarget, title: T('io.bg.color'), alpha: false, onInput: c => { ex.color = c; sync(); }, onApply: c => { ex.color = c; sync(); }, onCancel: () => { ex.color = start; sync(); } }); };
     $('#exName').value = ex.name; $('#exName').oninput = e => { ex.name = e.target.value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'my-emoji'; U.store.set('em.export', ex); };
-    $('#exCopy').onclick = () => copyText(R.exportSVG({ bg: bgVal() }), T('io.copied'));
+    $('#exCopy').onclick = () => copyText(R.exportSVG({ bg: bgVal(), vectorOnly: vec() }), T('io.copied'));
     // everything the preview page may need, rendered before it opens so share/copy run straight from a tap
     const outputs = async () => {
-      const svg = R.exportSVG({ bg: bgVal() });
-      if (ex.fmt === 'json') return { json: JSON.stringify(projectData(ex.name)) };
+      if (ex.fmt === 'json') return { json: JSON.stringify(await projectFile(ex.name)) };
+      if (paint) await PAINT.prepare(); const svg = R.exportSVG({ bg: bgVal(), vectorOnly: vec() });
       const px = ex.fmt === 'png' ? ex.size : 1024;
       return { svg, png: await svgToPng(R.exportSVG({ bg: bgVal(), size: px }), px) };
     };
@@ -195,8 +202,10 @@ const IO = (() => {
     DOC.walk(it => { if (it.kind === 'asset' && it.ref.startsWith('up-')) assets[it.ref] = AS.get(it.ref); });
     return { app: 'svg-emoji-maker', version: 3, name: name || current.name || 'emoji', size: [DOC.W, DOC.H], items: DOC.items, assets, saved: new Date().toISOString() };
   }
+  // a file carries its paint layers inside; saves in this browser only name them
+  async function projectFile(name) { const d = projectData(name); if (PAINT.live().length) d.paint = await PAINT.pack(); return d; }
   function validItem(it) {
-    return it && typeof it === 'object' && typeof it.id === 'string' && ['asset', 'shape', 'group'].includes(it.kind) && [it.x, it.y, it.w, it.h].every(Number.isFinite)
+    return it && typeof it === 'object' && typeof it.id === 'string' && ['asset', 'shape', 'group', 'paint'].includes(it.kind) && (it.kind !== 'paint' || PAINT.validItem(it)) && (!it.er || PAINT.validEr(it.er)) && [it.x, it.y, it.w, it.h].every(Number.isFinite)
       && (it.kind !== 'group' || (Array.isArray(it.children) && it.children.every(validItem) && Number.isFinite(it.bw) && Number.isFinite(it.bh)))
       && (it.kind !== 'shape' || ((typeof it.s === 'string' || (it.geo && typeof it.geo.tpl === 'string' && Array.isArray(it.geo.shapes))) && typeof it.vb === 'string'));
   }
@@ -204,6 +213,7 @@ const IO = (() => {
   function loadData(data, keepHistory) {
     if (!data || data.app !== 'svg-emoji-maker' || !Array.isArray(data.items)) throw new Error(T('io.notProject'));
     if (!data.items.every(validItem)) throw new Error(T('io.corrupt'));
+    if (!PAINT.validPack(data.paint)) throw new Error(T('io.corrupt')); PAINT.adopt(data.items, data.paint);
     Object.entries(data.assets || {}).forEach(([id, a]) => { if (a && typeof a.s === 'string') { const c = INSPECT.clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.vb)}">${a.s}</svg>`); AS.ensure(id, { vb: c.vb, s: c.inner }); } });
     DOC.walk(it => {
       if (it.kind === 'shape') { if (it.geo) it.geo.tpl = cleanMarkup(it.vb, it.geo.tpl); else it.s = cleanMarkup(it.vb, it.s); }
@@ -270,7 +280,7 @@ const IO = (() => {
     $('#pSave').onclick = () => { saveAs($('#pName').value.trim() || T('io.defaultName')); projects(); };
     $('#pOpen').onclick = () => $('#pFile').click();
     $('#pPaste').onclick = pasteDialog;
-    $('#pExport').onclick = () => saveFile(($('#pName').value.trim() || 'emoji-project') + '.json', JSON.stringify(projectData($('#pName').value.trim())), 'application/json');
+    $('#pExport').onclick = async () => saveFile(($('#pName').value.trim() || 'emoji-project') + '.json', JSON.stringify(await projectFile($('#pName').value.trim())), 'application/json');
     $('#pFile').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try { const d = JSON.parse(await f.text()); ED.cancelMode(); loadData(d); current = { id: null, name: d.name || '' }; closeModal(); ED.fit(); U.toast(T('io.openedFile')); } catch (err) { U.toast(err.message || T('io.readFail')); }
@@ -340,7 +350,7 @@ const IO = (() => {
     status('', 'save.ready');
     dlCap();
   }
-  return { init, savePreview, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, detach, saveFile, settings, projectName, setProjectName, loadData, projectData };
+  return { init, savePreview, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, detach, saveFile, settings, projectName, setProjectName, loadData, projectData, projectFile, projectList: projectsList };
 })();
 
 /* ===== Boot ===== */
@@ -349,8 +359,8 @@ window.APP_READY = (async function boot() {
   DEDUP.loadState(); AS.attachDB();
   if (typeof PAL !== 'undefined') PAL.init();
   const curReady = CURSOR.init();
-  RIPPLE.init(); MUSIC.init();
-  SL.init(); R.init(); ED.init(); STARTER.init(); UI.init(); IO.init(); SAFE.init();
+  await BRUSH.init(); RIPPLE.init(); MUSIC.init();
+  SL.init(); R.init(); ED.init(); PAINT.init(); STARTER.init(); UI.init(); STUDIO.init(); IO.init(); SAFE.init();
   if (!IO.restore()) DOC.commit();
   ED.fit(); UI.refreshAll();
   await Promise.race([curReady, new Promise(r => setTimeout(r, 2000))]);

@@ -19,10 +19,11 @@ const LOD = (() => {
   async function build() {
     if (!cv) return; if (on || ED.interacting() || document.hidden) return schedule(300);
     const my = ++job, b = area(), s = Math.min(MAX / Math.max(b.w, b.h), 3), W = Math.round(b.w * s), H = Math.round(b.h * s);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${W}" height="${H}">${DOC.items.map(i => R.full(i, 'lod')).join('')}</svg>`;
-    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
+    const mixed = DOC.items.some(PAINT.has), svg = mixed ? '' : `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${W}" height="${H}">${DOC.items.map(i => R.full(i, 'lod')).join('')}</svg>`;
+    let url = null, img = null;
     try {
-      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      if (mixed) { img = document.createElement('canvas'); img.width = W; img.height = H; await PAINT.paintTo(img.getContext('2d'), DOC.items, [s, 0, 0, s, -b.x * s, -b.y * s], W, H); }
+      else { url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
       if (my !== job || on) return;
       cv.width = W; cv.height = H; const c = cv.getContext('2d');
       c.setTransform(s, 0, 0, s, -b.x * s, -b.y * s);
@@ -33,7 +34,7 @@ const LOD = (() => {
       if (o.grid) { c.globalAlpha = .2; c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); for (let k = o.gridSize * 4; k < DOC.W; k += o.gridSize * 4) { c.moveTo(k, 0); c.lineTo(k, DOC.H); c.moveTo(0, k); c.lineTo(DOC.W, k); } c.stroke(); }
       c.globalAlpha = .45; c.strokeStyle = line; c.lineWidth = 1.2; c.strokeRect(0, 0, DOC.W, DOC.H); c.globalAlpha = 1;
       box = b; res = s; fresh = true;
-    } catch (e) { fresh = false; } finally { URL.revokeObjectURL(url); }
+    } catch (e) { fresh = false; } finally { if (url) URL.revokeObjectURL(url); else if (img && img.getContext) img.width = img.height = 0; }
   }
   // sharp enough for this zoom? (a plain pan at a very high zoom keeps the real SVG, which only slides)
   const usable = (z, zooming) => fresh && (zooming || z * Math.min(devicePixelRatio || 1, 2) / res < 2.2);

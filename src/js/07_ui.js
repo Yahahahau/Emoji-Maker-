@@ -103,13 +103,21 @@ const UI = (() => {
     const w = $('#canvasWrap').getBoundingClientRect(), cover = Math.max(0, w.bottom - (innerHeight - visible));
     if (cover > 0 && w.height - cover > 120) { ED.fit(cover, true); lifted = true; }
   }
+  // the panels while a brush is in the hand: brushes on the left, a Brush tab on the right
+  let tabBefore = 'props';
+  function brushMode(on) {
+    const a = app(); if (a.classList.contains('brushing') === on) return; a.classList.toggle('brushing', on); closeFloating(); if (sheet) closeSheets();
+    if (on) { tabBefore = inspTab === 'brush' ? 'props' : inspTab; inspTab = 'brush'; } else if (inspTab === 'brush') inspTab = tabBefore;
+    inspKey = ''; renderInspector(true); syncNav(); if (!ED.userZoomed) requestAnimationFrame(() => { if (!ED.busy) ED.fit(0, true); });
+  }
   const showLib = () => setSide('lib', true);
   function showInspector(tab) { if (tab) inspTab = tab; if (isMobile()) openSheet('insp'); else { setSide('insp', true); renderInspector(true); } }
   function syncNav() {
     $('#nLib').classList.toggle('on', sheet === 'lib');
-    $('#nInsp').classList.toggle('on', sheet === 'insp' && inspTab === 'props');
+    const br = PAINT.isTool(ED.tool), name = (id, k) => { const l = $(id + ' .lbl'); if (l.dataset.t !== k) { l.dataset.t = k; l.textContent = T(k); } }; name('#nLib', br ? 'nav.brushes' : 'nav.lib'); name('#nInsp', br ? 'nav.studio' : 'nav.insp'); const h = $('#library h2'), hk = br ? 'br.title' : 'lib.title'; if (h.dataset.t !== hk) { h.dataset.t = hk; h.textContent = T(hk); }
+    $('#nInsp').classList.toggle('on', sheet === 'insp' && (inspTab === 'props' || inspTab === 'brush'));
     $('#nLayers').classList.toggle('on', sheet === 'insp' && inspTab === 'layers');
-    $('#nDraw').classList.toggle('on', ED.tool === 'pen' || ED.tool === 'shape');
+    $('#nDraw').classList.toggle('on', br || ED.tool === 'pen' || ED.tool === 'shape');
   }
   function initLayout() {
     $('#bToggleLib').onclick = () => setSide('lib', !lay.lib);
@@ -121,9 +129,9 @@ const UI = (() => {
     $('#sheetBg').onclick = closeSheets;
     $$('[data-close-sheet]').forEach(b => b.onclick = closeSheets);
     $('#nLib').onclick = () => sheet === 'lib' ? closeSheets() : openSheet('lib');
-    $('#nInsp').onclick = () => (sheet === 'insp' && inspTab === 'props') ? closeSheets() : openSheet('insp', 'props');
+    $('#nInsp').onclick = () => { const t = PAINT.isTool(ED.tool) ? 'brush' : 'props'; return sheet === 'insp' && inspTab === t ? closeSheets() : openSheet('insp', t); };
     $('#nLayers').onclick = () => (sheet === 'insp' && inspTab === 'layers') ? closeSheets() : openSheet('insp', 'layers');
-    $('#nDraw').onclick = () => toggleDrawTool(ED.tool === 'shape' ? 'shape' : 'pen');
+    $('#nDraw').onclick = () => { closeSheets(); if (PAINT.isTool(ED.tool)) ED.setTool('select'); else if (ED.tool === 'pen' || ED.tool === 'shape') toggleDrawTool(ED.tool); else STUDIO.enter(); };
     $('#nFit').onclick = () => ED.fit(SHEET.current ? ED.cover : 0, true);
     SHEET.init({ close: closeSheets, rest: liftArtboard });
     let wasMobile = isMobile();
@@ -290,7 +298,7 @@ const UI = (() => {
   /* ================= Inspection dialog ================= */
   function inspectAsset(id) { const a = AS.get(id), m = AS.meta(id); if (!a) return; inspectDialog({ name: AS.label(m), vb: a.vb, s: a.s, ref: id }); }
   function inspectItem(it) {
-    if (!it || it.kind === 'group') return;
+    if (!it || it.kind === 'group' || it.kind === 'paint') return;
     const src = DOC.source(it); let s = src.s; if (it.style) s = R.applyStyle(s, it.style, it, src.vb);
     inspectDialog({ name: DOC.displayName(it), vb: src.vb, s, item: it });
   }
@@ -393,7 +401,9 @@ const UI = (() => {
   function renderInspector(force) {
     const body = $('#inspBody');
     $$('#inspTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === inspTab));
+    if (inspTab === 'brush' && !PAINT.isTool(ED.tool)) { inspTab = 'props'; $$('#inspTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === inspTab)); }
     if (inspTab === 'layers') { renderLayers(); inspKey = 'layers'; return; }
+    if (inspTab === 'brush') { if (!force) return; const y = inspKey === 'brush' ? body.scrollTop : 0; body.innerHTML = STUDIO.html(); body.scrollTop = y; inspKey = 'brush'; STUDIO.mounted(body); return; }
     const s = DOC.selected();
     const key = s.map(i => i.id + i.kind + i.lock + i.hide + (i.geo ? 'g' : '') + (i.clip ? 'c' : '') + ((DOC.parentOf(i.id) || {}).id || '')).join(',') + '|' + ED.mode + '|' + ED.pivotEdit + '|' + I18N.lang + (s.length ? '' : '|' + DOC.items.length);
     if (!force && key === inspKey) { refreshValues(); return; }
@@ -445,6 +455,7 @@ const UI = (() => {
   }
   function appearanceHTML(it) {
     const isG = it.kind === 'group';
+    if (it.kind === 'paint') return `${opSlider('op', it.op)}<label class="toggle">${esc(T('ap.visible'))}<input type="checkbox" data-vis ${it.hide ? '' : 'checked'}></label>`;
     const stl = it.style || {}, colors = isG ? [] : DOC.colorsFor(it).slice(0, 18);
     const g = stl.grad || { type: 'linear', a: colors[0] || '#ffc53d', b: colors[1] || '#ff5fa2', angle: 90 };
     let h = `${opSlider('op', it.op)}
@@ -477,11 +488,11 @@ const UI = (() => {
     if (Object.keys(it.colors || {}).length || Object.keys(stl).filter(k => k !== 'flt').length) h += `<div class="bRow">${btnL('resetColors', 'reset', T('ap.reset'), 'solid')}</div>`;
     return h;
   }
-  const multiLeaves = list => { const out = new Set(); list.forEach(i => (i.kind === 'group' ? groupLeaves(i) : [i]).forEach(l => out.add(l))); return [...out].filter(l => !DOC.isLocked(l)); };
-  const groupLeaves = g => { const out = []; const w = n => n.kind === 'group' ? n.children.forEach(w) : out.push(n); w(g); return out; };
+  const multiLeaves = list => { const out = new Set(); list.forEach(i => (i.kind === 'group' ? groupLeaves(i) : i.kind === 'paint' ? [] : [i]).forEach(l => out.add(l))); return [...out].filter(l => !DOC.isLocked(l)); };
+  const groupLeaves = g => { const out = []; const w = n => n.kind === 'group' ? n.children.forEach(w) : n.kind === 'paint' ? 0 : out.push(n); w(g); return out; };
   function singleHTML(it) {
-    const m = it.kind === 'asset' ? AS.meta(it.ref) : null, isG = it.kind === 'group';
-    const sub = isG ? T('type.group', { n: it.children.length }) + (it.clip ? ' · ' + T(it.clip.type === 'mask' ? 'type.mask' : 'type.clip') : '') : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : m ? (m.src === 'noto' ? 'Noto Emoji' : m.src === 'mine' ? T('type.upload') : 'Twemoji') : '';
+    const m = it.kind === 'asset' ? AS.meta(it.ref) : null, isG = it.kind === 'group', isP = it.kind === 'paint';
+    const sub = isP ? T('pt.sub', { w: it.pw, h: it.ph }) : isG ? T('type.group', { n: it.children.length }) + (it.clip ? ' · ' + T(it.clip.type === 'mask' ? 'type.mask' : 'type.clip') : '') : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : m ? (m.src === 'noto' ? 'Noto Emoji' : m.src === 'mine' ? T('type.upload') : 'Twemoji') : '';
     const canDef = ED.canDeform(it), locked = DOC.isLocked(it);
     const pv = [-.5, 0, .5];
     let warn = '';
@@ -508,13 +519,14 @@ const UI = (() => {
       + sec('rotation', T('sec.rotation'), 'rotate', `${SL.html({ variant: 'rotation', label: T('sec.rotation'), attrs: 'data-f="rotR"', value: Math.round(it.rot), def: 0 })}<div class="row"><div class="fields" style="flex:1;grid-template-columns:1fr">${field('rot', '↻', '°', T('sec.rotation'))}</div>${btn('rotM15', 'rotateL', '−15°')}${btn('rotP15', 'rotate', '+15°')}</div>`)
       + alignSection(false)
       + sec('appearance', T('sec.appearance'), 'eye', appearanceHTML(it))
-      + (it.kind === 'group' ? '' : sec('filters', T('sec.filters'), 'filter', filtersHTML((it.style || {}).flt, false)))
+      + (isP ? sec('paint', T('sec.paint'), 'brush', `<div class="bRow">${btnL('paintOn', 'brush', T('pt.paint'), 'primary')}${btnL('paintClear', 'trash', T('pt.clear'), PAINT.isEmpty(it.v) ? 'solid" disabled="' : 'solid')}</div><span class="note">${esc(T('pt.note'))}</span>`) : '') + (it.er ? sec('erased', T('sec.erased'), 'eraser', `<div class="bRow">${btnL('unerase', 'reset', T('pt.unerase'), 'solid')}</div><span class="note">${esc(T('pt.uneraseD'))}</span>`) : '')
+      + (isG || isP ? '' : sec('filters', T('sec.filters'), 'filter', filtersHTML((it.style || {}).flt, false)))
       + sec('layer', T('sec.layer'), 'layers', `<div class="bRow even">${btn('top', 'front', T('ar.top'))}${btn('fwd', 'up', T('ar.fwd'))}${btn('back', 'down', T('ar.back'))}${btn('bottom', 'back', T('ar.bottom'))}</div>
         <div class="bRow">${btnL('lock', locked ? 'lock' : 'unlock', T(it.lock ? 'act.unlock' : 'act.lock'), it.lock ? 'on' : '')}${btnL('dup', 'copy', T('act.dup'))}
-        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : btnL('extract', 'split', T('act.extract')) + btnL('extractAll', 'splitAll', T('act.extractAll'))}${!isG ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
+        ${isG ? btnL('ungroup', 'ungroup', T('act.ungroup')) : isP ? '' : btnL('extract', 'split', T('act.extract')) + btnL('extractAll', 'splitAll', T('act.extractAll'))}${!isG && !isP ? btnL('inspect', 'search', T('ins.open')) : ''}${it.kind === 'asset' ? btnL('toColl', 'bookmarkPlus', T('lib.addToColl')) : ''}${btnL('del', 'trash', T('act.delete'), 'danger')}</div>`)
       + (it.ink && !it.geo ? sec('ink', T('sec.ink'), 'pen', inkHTML(it)) : '')
-      + (isG ? '' : sec('paths', T('sec.paths'), 'pen', `<span class="lbl2">${esc(T('paths.smooth'))}</span><div class="seg full">${['low', 'medium', 'high'].map(k => `<button data-sp="${k}">${esc(T('pen.p.' + k))}</button>`).join('')}</div><span class="note">${esc(T('paths.smoothD'))}</span><div class="bRow">${btnL('modeNodes', 'pen', T(ED.mode === 'nodes' ? 'node.editing' : 'node.edit'), ED.mode === 'nodes' ? 'on' : '')}</div>${nodeOps}${ED.mode !== 'nodes' ? `<span class="note">${esc(T('node.note'))}</span>` : ''}`))
-      + (isG ? '' : sec('advanced', T('sec.advanced'), 'wand', !canDef ? `<div class="note warn">${esc(T('adv.locked'))}</div>` : `
+      + (isG || isP ? '' : sec('paths', T('sec.paths'), 'pen', `<span class="lbl2">${esc(T('paths.smooth'))}</span><div class="seg full">${['low', 'medium', 'high'].map(k => `<button data-sp="${k}">${esc(T('pen.p.' + k))}</button>`).join('')}</div><span class="note">${esc(T('paths.smoothD'))}</span><div class="bRow">${btnL('modeNodes', 'pen', T(ED.mode === 'nodes' ? 'node.editing' : 'node.edit'), ED.mode === 'nodes' ? 'on' : '')}</div>${nodeOps}${ED.mode !== 'nodes' ? `<span class="note">${esc(T('node.note'))}</span>` : ''}`))
+      + (isG || isP ? '' : sec('advanced', T('sec.advanced'), 'wand', !canDef ? `<div class="note warn">${esc(T('adv.locked'))}</div>` : `
         <span class="lbl2">${esc(T('adv.warp'))}</span>
         <div class="bRow">${btnL('modeWarp', 'warp', T(ED.mode === 'warp' ? 'adv.warpEditing' : 'adv.warpEdit'), ED.mode === 'warp' ? 'on' : '')}${btnL('resetWarp', 'reset', T('adv.warpReset'))}</div>
         <div class="presetRow">${Object.keys(TF.WARP_PRESETS).map(k => `<button data-wp="${k}" class="${ui.warpPreset === k ? 'on' : ''}">${esc(T('warp.' + k))}</button>`).join('')}</div>
@@ -573,7 +585,7 @@ const UI = (() => {
   function applyFilter(f, v, sel, commit) {
     const [k, def, lo, hi] = FLT[f]; if (!isFinite(v)) return;
     v = U.clamp(v, lo, hi);
-    const targets = sel.length > 1 ? multiLeaves(sel) : sel.filter(i => i.kind !== 'group');
+    const targets = sel.length > 1 ? multiLeaves(sel) : sel.filter(i => i.kind !== 'group' && i.kind !== 'paint');
     targets.forEach(it => {
       const fl = Object.assign({}, (it.style || {}).flt || {}, { [k]: v });
       Object.keys(fl).forEach(x => { const d = FLT[Object.keys(FLT).find(y => FLT[y][0] === x)][1]; if (fl[x] === d) delete fl[x]; });
@@ -636,7 +648,7 @@ const UI = (() => {
     const body = $('#inspBody');
     $('#inspTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; inspTab = b.dataset.tab; renderInspector(true); syncNav(); };
     body.addEventListener('click', e => {
-      if (inspTab === 'layers') return;
+      if (inspTab !== 'props') return;
       const cp = e.target.closest('[data-cpick]'); if (cp) { openColorFor(cp); return; }
       const pr = e.target.closest('[data-partreset]');
       if (pr) { const it = DOC.selected()[0]; if (it && it.style && it.style.paths) { const p = Object.assign({}, it.style.paths); delete p[pr.dataset.partreset]; setStyle(it, { paths: Object.keys(p).length ? p : null }, true); inspKey = ''; renderInspector(true); } return; }
@@ -667,7 +679,7 @@ const UI = (() => {
       }
     });
     body.addEventListener('change', e => {
-      if (inspTab === 'layers') return;
+      if (inspTab !== 'props') return;
       const t = e.target, s = DOC.selected(), it = s[0];
       if (t.dataset.opt) { ED.setOpt(t.dataset.opt, t.checked); return; }
       if (t.dataset.vis !== undefined && it) { DOC.update(it.id, { hide: !t.checked }); return; }
@@ -700,7 +712,7 @@ const UI = (() => {
       it[f] = v; commitItem(it);
     });
     body.addEventListener('input', e => {
-      if (inspTab === 'layers') return;
+      if (inspTab !== 'props') return;
       const t = e.target, f = t.dataset.f, s = DOC.selected(), it = s[0];
       if (t.dataset.color && it) { it.colors = Object.assign({}, it.colors, { [t.dataset.color]: t.value }); t.parentElement.style.background = t.value; R.syncItem(it); return; }
       if (t.dataset.st && it) {
@@ -737,6 +749,7 @@ const UI = (() => {
       case 'dup': DOC.duplicate(); break; case 'del': DOC.remove(); break;
       case 'group': DOC.group(); break; case 'folder': DOC.newFolder(); break; case 'ungroup': DOC.ungroup(); break;
       case 'merge': EXT.merge(); break;
+      case 'addPaint': PAINT.addLayer(); break; case 'paintOn': STUDIO.enter(); if (isMobile()) closeSheets(); break; case 'paintClear': if (it) PAINT.clearLayer(it); break; case 'unerase': if (it) PAINT.unerase(it); break;
       case 'opUnion': EXT.pathOp('union'); break; case 'opSubtract': EXT.pathOp('subtract'); break; case 'opIntersect': EXT.pathOp('intersect'); break; case 'opExclude': EXT.pathOp('exclude'); break;
       case 'clip': EXT.clipWith('clip'); break; case 'mask': EXT.clipWith('mask'); break;
       case 'release': EXT.release(it); break; case 'restore': EXT.restore(it); break;
@@ -783,7 +796,7 @@ const UI = (() => {
         <button class="grip" data-grip aria-label="${esc(T('layer.drag'))}">${icon('grip')}</button>
         ${isG ? `<button class="tw ${open ? 'open' : ''}" data-twist aria-label="${esc(T(open ? 'layer.collapse' : 'layer.expand'))}">${icon('chev')}</button>` : '<span class="tw"></span>'}
         <div class="lt">${isG ? icon(it.clip ? 'clip' : 'folder') : R.thumbOf(it)}</div>
-        <div class="ln">${renaming === it.id ? `<input class="rn" data-rn value="${esc(DOC.displayName(it))}" aria-label="${esc(T('comp.name'))}">` : `<span data-rename>${esc(DOC.displayName(it))}</span>`}<small>${esc(isG ? T('type.group', { n: it.children.length }) : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : T('type.emoji'))}${clipOf ? ' · ' + esc(T(clipOf === 'mask' ? 'type.maskSrc' : 'type.clipSrc')) : ''}${TF.isDeformed(it) ? ' · ' + esc(T('type.deformed')) : ''}</small></div>
+        <div class="ln">${renaming === it.id ? `<input class="rn" data-rn value="${esc(DOC.displayName(it))}" aria-label="${esc(T('comp.name'))}">` : `<span data-rename>${esc(DOC.displayName(it))}</span>`}<small>${esc(isG ? T('type.group', { n: it.children.length }) : it.kind === 'paint' ? T('pt.type') : it.kind === 'shape' ? T(it.geo ? 'type.path' : it.unit ? 'type.unit' : 'type.shape') : T('type.emoji'))}${clipOf ? ' · ' + esc(T(clipOf === 'mask' ? 'type.maskSrc' : 'type.clipSrc')) : ''}${TF.isDeformed(it) ? ' · ' + esc(T('type.deformed')) : ''}</small></div>
         <button class="lb ${it.hide ? 'act' : ''}" data-lact="hide" aria-label="${esc(T(it.hide ? 'act.show' : 'act.hide'))}" data-tip="${esc(T(it.hide ? 'act.show' : 'act.hide'))}">${icon(it.hide ? 'eyeOff' : 'eye')}</button>
         <button class="lb ${it.lock ? 'act' : ''}" data-lact="lock" aria-label="${esc(T(it.lock ? 'act.unlock' : 'act.lock'))}" data-tip="${esc(T(it.lock ? 'act.unlock' : 'act.lock'))}">${icon(it.lock ? 'lock' : 'unlock')}</button>
       </div>`);
@@ -794,7 +807,7 @@ const UI = (() => {
   function renderLayers() {
     const body = $('#inspBody');
     const s = DOC.selected();
-    const bar = `<div class="ltool" role="toolbar">${btn('dup', 'copy', T('act.dup'), s.length ? '' : 'disabled')}${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
+    const bar = `<div class="ltool" role="toolbar">${btn('dup', 'copy', T('act.dup'), s.length ? '' : 'disabled')}${btn('addPaint', 'brushPlus', T('pt.newLayer'))}${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' && s[0].kind !== 'paint' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
     if (!DOC.items.length) { body.innerHTML = bar + `<div class="empty">${esc(T('layer.empty'))}</div>`; return; }
     const scroll = body.scrollTop;
     MOTION.flip(body, '.layer', 'data-lid', () => { body.innerHTML = bar + `<div class="layers" role="tree">${layerRows(DOC.items, 0, []).join('')}</div><p class="note" style="margin-top:10px">${esc(T('layer.help'))}</p>`; body.scrollTop = scroll; });
@@ -887,7 +900,7 @@ const UI = (() => {
     menu({ x, y }, [{ icon: 'copy', label: T('act.dup'), k: 'Ctrl D', run: () => DOC.duplicate() }, { icon: 'copy', label: T('act.copy'), k: 'Ctrl C', run: () => DOC.copy() }, { icon: 'paste', label: T('act.paste'), k: 'Ctrl V', disabled: !DOC.hasClip(), run: () => DOC.paste() }, 'sep',
       ...arrangeItems(), 'sep', ...flipItems(), { icon: 'rotate', label: T('act.rot90'), run: () => AL.rotateBy(90) }, 'sep',
       ...modeItems().slice(1, 5), 'sep',
-      one && it.kind !== 'group' ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && it.kind !== 'group' ? { icon: 'splitAll', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
+      one && it.kind === 'paint' ? { icon: 'brush', label: T('pt.paint'), run: () => STUDIO.enter() } : null, one && it.kind !== 'group' && it.kind !== 'paint' ? { icon: 'split', label: T('act.extract'), run: () => UNITS.separateSelected() } : null, one && it.kind !== 'group' && it.kind !== 'paint' ? { icon: 'splitAll', label: T('act.extractAll'), run: () => EXT.extractSelected() } : null,
       one && it.kind === 'group' ? { icon: 'ungroup', label: T('act.ungroup'), run: () => DOC.ungroup() } : { icon: 'group', label: T('act.group'), run: () => DOC.group() },
       !one ? { icon: 'layers', label: T('act.merge'), run: () => EXT.merge() } : null,
       ED.multi ? { icon: 'select', label: T('act.multiOff'), on: true, run: () => act('multi') } : { icon: 'select', label: T('act.multiOn'), run: () => act('multi') },
@@ -1075,7 +1088,7 @@ const UI = (() => {
   function syncTop() {
     $('#bUndo').disabled = !DOC.canUndo(); $('#bRedo').disabled = !DOC.canRedo();
     $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%';
-    [['tSelect', 'select'], ['tPen', 'pen'], ['tShape', 'shape'], ['tHand', 'hand']].forEach(([id, k]) => $('#' + id).classList.toggle('on', ED.tool === k));
+    [['tSelect', 'select'], ['tPen', 'pen'], ['tBrush', 'brush'], ['tErase', 'erase'], ['tSmudge', 'smudge'], ['tShape', 'shape'], ['tHand', 'hand']].forEach(([id, k]) => $('#' + id).classList.toggle('on', ED.tool === k));
   }
   let rq = 0;
   function refreshAll() {
@@ -1105,5 +1118,5 @@ const UI = (() => {
       else if (w === 'mode' || w === 'tool' || w === 'opts') { inspKey = ''; refreshAll(); }
     });
   }
-  return { checkDialog, init, refreshAll, closeFloating, floatingOpen: () => popOpen || $('#penPop').classList.contains('show'), contextMenu, menu, showInspector, showLib, isMobile, renderLib, inspectAsset, inspectItem, importFile };
+  return { brushMode, renderInspector, get tab() { return inspTab; }, checkDialog, init, refreshAll, closeFloating, floatingOpen: () => popOpen || $('#penPop').classList.contains('show'), contextMenu, menu, showInspector, showLib, isMobile, renderLib, inspectAsset, inspectItem, importFile };
 })();

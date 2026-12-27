@@ -45,6 +45,7 @@
     <div id="catNav"></div>
     <div class="libBody" id="libBody"></div>
     <div class="pFoot"><button class="btn solid" id="bUpload"><span data-i="upload"></span><span class="lbl" data-t="menu.upload"></span></button><input type="file" id="fUpload" accept=".svg,image/svg+xml" multiple hidden></div>
+    <div id="brushLib" data-t-aria="br.title"></div>
   </aside>
 
   <main id="canvasWrap">
@@ -68,6 +69,9 @@
     <div class="dock" id="toolDock" role="toolbar" data-t-aria="tool.aria">
       <button class="btn sq on" id="tSelect" data-i="cursor" data-t-aria="tool.select" data-t-tip="tool.select" data-k="V"></button>
       <button class="btn sq" id="tPen" data-i="pen" data-t-aria="tool.pen" data-t-tip="tool.pen" data-k="P"></button>
+      <button class="btn sq" id="tBrush" data-i="brush" data-t-aria="tool.brush" data-t-tip="tool.brush" data-k="B"></button>
+      <button class="btn sq" id="tErase" data-i="eraser" data-t-aria="tool.erase" data-t-tip="tool.erase" data-k="X"></button>
+      <button class="btn sq" id="tSmudge" data-i="smudge" data-t-aria="tool.smudge" data-t-tip="tool.smudge" data-k="U"></button>
       <button class="btn sq" id="tShape" data-i="shapes" data-t-aria="tool.shape" data-t-tip="tool.shape" data-k="S"></button>
       <button class="btn sq" id="tHand" data-i="hand" data-t-aria="tool.hand" data-t-tip="tool.hand" data-k="H"></button>
       <span class="vsep"></span>
@@ -80,12 +84,13 @@
     <div class="dock" id="ctx" role="toolbar" data-t-aria="ctx.aria"></div>
     <div class="dock" id="modeBar" role="toolbar" data-t-aria="mb.aria"></div>
     <div class="dock" id="penPop"></div>
+    <div class="dock" id="brushBar" role="toolbar" data-t-aria="br.bar" inert></div>
     <div id="mCtx" role="toolbar" data-t-aria="ctx.aria"></div>
   </main>
 
   <aside id="inspector" class="panel" data-t-aria="insp.title">
     <div class="grabZone"><div class="grabber"></div>
-    <div class="pHead"><div class="seg inspTabs" id="inspTabs"><button data-tab="props" class="on" data-t="insp.props"></button><button data-tab="layers" data-t="insp.layers"></button></div>
+    <div class="pHead"><div class="seg inspTabs" id="inspTabs"><button data-tab="props" class="on" data-t="insp.props"></button><button data-tab="layers" data-t="insp.layers"></button><button data-tab="brush" class="bTab" data-t="insp.brush"></button></div>
     <button class="btn sq hideM" id="inspCollapse" data-i="collapseR" data-t-aria="top.collapse" data-t-tip="top.collapse"></button><button class="btn sq mOnly" data-close-sheet data-i="x" data-t-aria="common.close"></button></div></div>
     <div class="inspBody" id="inspBody"></div>
   </aside>
