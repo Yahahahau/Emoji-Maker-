@@ -95,14 +95,22 @@ const ED = (() => {
   function toDoc(cx, cy) { const r = rect(); return [(cx - r.left - vp.tx) / vp.z, (cy - r.top - vp.ty) / vp.z]; }
   const toScr = (x, y) => [x * vp.z + vp.tx, y * vp.z + vp.ty];
   // cover: pixels at the bottom of the canvas hidden by a bottom sheet (phones) — the artboard is fitted above it
-  function fit(cover = 0) {
+  // smooth: glide there on a spring; any zoom/pan by the person takes over at once
+  let glide = null;
+  function fit(cover = 0, smooth = false) {
     const r = rect(); if (!r.width || !r.height) return;
-    const m = r.width < 560, dock = document.getElementById('toolDock');
-    const padL = m ? 16 : Math.max(56, dock.offsetLeft + dock.offsetWidth + 16), padR = m ? 16 : 56;
-    const top = m ? (cover ? 12 : 56) : 64, bot = cover ? cover + 12 : (m ? 76 : 64);
-    vp.z = U.clamp(Math.min((r.width - padL - padR) / DOC.W, (r.height - top - bot) / DOC.H), 0.1, 8);
-    vp.tx = padL + (r.width - padL - padR - DOC.W * vp.z) / 2; vp.ty = top + (r.height - top - bot - DOC.H * vp.z) / 2;
-    api.userZoomed = false; api.cover = cover; applyVP();
+    const m = r.width < 560, tray = STARTER.height();
+    const pad = m ? 16 : 56, top = m ? (cover ? 12 : 20) : 60, bot = cover ? cover + 12 : (m ? (tray ? tray + 8 : 76) : 76 + tray);
+    const z = U.clamp(Math.min((r.width - pad * 2) / DOC.W, (r.height - top - bot) / DOC.H), 0.1, 8);
+    const to = { z, tx: (r.width - DOC.W * z) / 2, ty: top + (r.height - top - bot - DOC.H * z) / 2 };
+    if (glide) { glide.stop(); glide = null; }
+    api.userZoomed = false; api.cover = cover;
+    if (!smooth || MOTION.reduced() || pointers.size || (Math.abs(to.z - vp.z) < 1e-4 && Math.abs(to.tx - vp.tx) < .5 && Math.abs(to.ty - vp.ty) < .5)) { Object.assign(vp, to); applyVP(); return; }
+    const a = { z: vp.z, tx: vp.tx, ty: vp.ty };
+    const g = glide = MOTION.spring({ dur: .46, b: Math.min(.2, MOTION.bounce), step: k => {
+      if (glide !== g || api.userZoomed) { g.stop(); if (glide === g) glide = null; return; }
+      vp.z = Math.max(.05, a.z + (to.z - a.z) * k); vp.tx = a.tx + (to.tx - a.tx) * k; vp.ty = a.ty + (to.ty - a.ty) * k; liveVP();
+    }, done: () => { if (glide === g) { glide = null; commitVP(); } } });
   }
   function zoomAt(factor, sx, sy) {
     const r = rect(); if (sx == null) { sx = r.width / 2; sy = r.height / 2; }
@@ -227,7 +235,7 @@ const ED = (() => {
     }
     if (st && (st.type === 'marquee' || st.type === 'nodeMarquee') && st.moved) {
       const [ax, ay] = st.s0, [bx, by] = st.s1;
-      h += `<rect x="${Math.min(ax, bx)}" y="${Math.min(ay, by)}" width="${Math.abs(bx - ax)}" height="${Math.abs(by - ay)}" fill="#6b4bff" fill-opacity=".07" stroke="#6b4bff" stroke-dasharray="4 3"/>`;
+      h += `<rect x="${Math.min(ax, bx)}" y="${Math.min(ay, by)}" width="${Math.abs(bx - ax)}" height="${Math.abs(by - ay)}" style="fill:var(--sel)" fill-opacity=".07" style="stroke:var(--sel)" stroke-dasharray="4 3"/>`;
     }
     overlay.innerHTML = h;
     emit('overlay');
@@ -1028,7 +1036,7 @@ const ED = (() => {
     else if (k === 'w') setMode(mode === 'warp' ? 'free' : 'warp');
     else if (k === 'e') setMode(mode === 'persp' ? 'free' : 'persp');
     else if (k === 'a') setMode(mode === 'nodes' ? 'free' : 'nodes');
-    else if (k === '0') fit();
+    else if (k === '0') fit(0, true);
     else if (k === '=' || k === '+') zoomTo(vp.z * 1.25);
     else if (k === '-') zoomTo(vp.z / 1.25);
     else if (k === 'g') setOpt('grid', !opts.grid);

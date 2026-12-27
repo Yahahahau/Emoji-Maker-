@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="sunny">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SVG Emoji Maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mitr:wght@500&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -50,27 +50,31 @@
   <main id="canvasWrap">
     <svg id="stage" xmlns="http://www.w3.org/2000/svg" role="application" data-t-aria="canvas.aria">
       <defs>
-        <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#f0edf7"/><rect x="8" y="8" width="8" height="8" fill="#f0edf7"/></pattern>
-        <pattern id="gridP" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#6b4bff" stroke-opacity=".10" stroke-width=".6"/></pattern>
-        <pattern id="gridP4" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#6b4bff" stroke-opacity=".22" stroke-width="1"/></pattern>
-        <filter id="abShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#2a1a6a" flood-opacity=".13"/></filter>
+        <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect class="ck" width="8" height="8" fill="#eef0f5"/><rect class="ck" x="8" y="8" width="8" height="8" fill="#eef0f5"/></pattern>
+        <pattern id="gridP" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".10" stroke-width=".6"/></pattern>
+        <pattern id="gridP4" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".22" stroke-width="1"/></pattern>
+        <filter id="abShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0b1430" flood-opacity=".16"/></filter>
       </defs>
       <g id="vp">
         <rect id="artboard" x="0" y="0" width="512" height="512" fill="url(#checker)" filter="url(#abShadow)"/>
         <g id="items"></g>
+        <g id="fxLayer" pointer-events="none"></g>
         <g id="gridLayer" pointer-events="none"><rect id="gr1" width="512" height="512" fill="url(#gridP)"/><rect id="gr2" width="512" height="512" fill="url(#gridP4)"/></g>
-        <rect id="abOutline" x="0" y="0" width="512" height="512" fill="none" stroke="#6b4bff" stroke-opacity=".45" stroke-width="1.2" vector-effect="non-scaling-stroke" pointer-events="none"/>
+        <rect id="abOutline" x="0" y="0" width="512" height="512" fill="none" class="selS" stroke="#2456e6" stroke-opacity=".45" stroke-width="1.2" vector-effect="non-scaling-stroke" pointer-events="none"/>
         <g id="drawLayer" pointer-events="none"></g>
       </g>
     </svg>
     <svg id="ovl" class="ovlLayer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g id="overlay"></g></svg>
-    <div class="hint" id="hint"><span data-i="sparkle"></span><span></span></div>
     <div class="dock" id="toolDock" role="toolbar" data-t-aria="tool.aria">
       <button class="btn sq on" id="tSelect" data-i="cursor" data-t-aria="tool.select" data-t-tip="tool.select" data-k="V"></button>
       <button class="btn sq" id="tPen" data-i="pen" data-t-aria="tool.pen" data-t-tip="tool.pen" data-k="P"></button>
       <button class="btn sq" id="tShape" data-i="shapes" data-t-aria="tool.shape" data-t-tip="tool.shape" data-k="S"></button>
       <button class="btn sq" id="tHand" data-i="hand" data-t-aria="tool.hand" data-t-tip="tool.hand" data-k="H"></button>
+      <span class="vsep"></span>
+      <button class="btn sq dice" id="tDice" data-i="dice" data-t-aria="dice.go" data-t-tip="dice.go" data-k="R"></button>
     </div>
+    <section id="starter" data-t-aria="st.title" hidden></section>
+    <button class="btn sq" id="nFit" data-i="fit" data-t-aria="act.fit" data-t-tip="act.fit"></button>
     <button class="btn sq edgeBtn" id="openLib" data-i="sidebarL" data-t-aria="act.openLib" data-t-tip="act.openLib"></button>
     <button class="btn sq edgeBtn" id="openInsp" data-i="sidebarR" data-t-aria="act.openInspector" data-t-tip="act.openInspector"></button>
     <div class="dock" id="ctx" role="toolbar" data-t-aria="ctx.aria"></div>
@@ -87,11 +91,11 @@
   </aside>
 
   <nav id="mNav" data-t-aria="nav.aria">
-    <button class="btn" id="nLib"><span data-i="library"></span><span class="lbl" data-t="nav.lib"></span></button>
     <button class="btn" id="nDraw"><span data-i="pen"></span><span class="lbl" data-t="nav.draw"></span></button>
-    <button class="btn" id="nInsp"><span data-i="sliders"></span><span class="lbl" data-t="nav.insp"></span></button>
     <button class="btn" id="nLayers"><span data-i="layers"></span><span class="lbl" data-t="insp.layers"></span></button>
-    <button class="btn" id="nFit"><span data-i="fit"></span><span class="lbl" data-t="nav.fit"></span></button>
+    <button class="btn fab" id="nLib"><span data-i="plus"></span><span class="lbl" data-t="nav.lib"></span></button>
+    <button class="btn" id="nInsp"><span data-i="sliders"></span><span class="lbl" data-t="nav.insp"></span></button>
+    <button class="btn dice" id="nDice"><span data-i="dice"></span><span class="lbl" data-t="dice.short"></span></button>
   </nav>
 </div>
 <div class="pop" id="pop" role="menu"></div>

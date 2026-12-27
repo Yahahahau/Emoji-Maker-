@@ -36,7 +36,7 @@ def build(name):
   cats = t['categories']
   if cats:
     idx['cats'] = [c for c in idx['cats'] if c[0] in cats]
-    idx['index'] = [e for e in idx['index'] if e[6] in cats]
+    idx['index'] = [e for e in idx['index'] if e[6].split(',')[0] in cats]  # the first category names the data block an asset lives in
   blocks = {'asset-index': j(idx)}
   for f in sorted(glob.glob('data/chunk_*.json')):
     k = os.path.basename(f)[6:-5]
@@ -57,7 +57,7 @@ def build(name):
     data += '<script type="application/json" id="cursor-data">' + j(json.load(open('cursors/cursors.json'))) + '</script>\n'
   if t['music'] and os.path.exists('music/my_heart.mp3'):
     data += '<script type="application/octet-stream" id="music-data" data-mime="audio/mpeg">' + base64.b64encode(open('music/my_heart.mp3', 'rb').read()).decode() + '</script>\n'
-  css = open('src/style.css').read()
+  css = '\n'.join(open(f).read() for f in ('src/style.css', 'src/themes.css', 'src/ui.css'))
   vendor = '/*! svgpath v2.6.0 | MIT | github.com/fontello/svgpath */\n' + open('vendor/svgpath.min.js').read() + '\n' + open('vendor/paper-core.min.js').read()
   if t.get('no_network'):
     # Paper.js has one helper that loads SVG/JSON from a URL (never used by this app). Sekai forbids runtime network

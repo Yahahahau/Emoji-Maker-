@@ -138,16 +138,22 @@ const R = (() => {
     if (subKeys.get(it.id) !== k) { el.innerHTML = inner(it, '', true); subKeys.set(it.id, k); }
     return el;
   }
+  let known = new Set();
   function sync() {
-    const live = new Set(); let prev = null;
+    const live = new Set(), fresh = [], all = new Set(); let prev = null;
+    DOC.walk(it => { all.add(it.id); });
     subKeys.clear();
     DOC.items.forEach(it => {
+      // really new parts pop in; strokes, and parts that only moved into/out of a folder, do not
+      if (!nodes.has(it.id) && it.kind !== 'shape' && !known.has(it.id) && !(it.children || []).some(c => known.has(c.id))) fresh.push(it);
       const g = syncItem(it); live.add(it.id);
       const expected = prev ? prev.nextSibling : layer.firstChild;
       if (expected !== g) layer.insertBefore(g, expected);
       prev = g;
     });
-    for (const [id, n] of nodes) if (!live.has(id)) { n.g.remove(); nodes.delete(id); }
+    for (const [id, n] of nodes) if (!live.has(id)) { nodes.delete(id); all.has(id) ? n.g.remove() : MOTION.exitNode(n.g); }
+    known = all;
+    if (fresh.length && fresh.length < 40) fresh.forEach((it, i) => MOTION.popItem(it, Math.min(i * 55, 420)));
   }
   function transformOnly(it) { const n = nodes.get(it.id); const el = n ? n.g : nodeOf(it.id); if (el) el.setAttribute('transform', transformOf(it)); }
 

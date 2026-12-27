@@ -3,6 +3,9 @@
    ICON_SOURCE describes where the set comes from (shown in Credits). */
 const ICON_SOURCE = { key: 'cr.iconsOwn', license: 'CC0', url: '' };
 const ICON_SET = {
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/>',
+  history: '<path d="M4 5v4h4"/><path d="M4.6 9A8.2 8.2 0 1 1 3.8 13"/><path d="M12 8v4.5l3 1.8"/>',
+  command: '<path d="m5 8 4 4-4 4M12 17h7"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   zoomIn: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/>',

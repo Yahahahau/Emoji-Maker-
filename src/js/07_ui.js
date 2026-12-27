@@ -85,26 +85,25 @@ const UI = (() => {
     lay[which] = open; if (open && isNarrowTablet()) lay[which === 'lib' ? 'insp' : 'lib'] = false;
     applyLayout();
   }
-  let sheet = null;
+  let sheet = null, lifted = false;
   function openSheet(which, tab) {
     if (tab) inspTab = tab;
-    $('#library').classList.toggle('open', which === 'lib'); $('#inspector').classList.toggle('open', which === 'insp');
-    $('#sheetBg').classList.add('show'); sheet = which; closeFloating();
+    const same = sheet === which; sheet = which; closeFloating();
     if (which === 'insp') renderInspector(true);
-    syncNav(); liftArtboard();
+    if (!same) SHEET.open(which === 'lib' ? $('#library') : $('#inspector'));
+    syncNav();
   }
-  function closeSheets() {
-    const was = sheet; $('#library').classList.remove('open'); $('#inspector').classList.remove('open'); $('#sheetBg').classList.remove('show'); sheet = null; syncNav();
-    if (was && lifted) { if (!ED.userZoomed) ED.fit(); else ED.cover = 0; } lifted = false;
+  function closeSheets(v) {
+    const was = sheet; sheet = null; SHEET.close(typeof v === 'number' ? v : 0); syncNav();
+    if (was && lifted) { if (!ED.userZoomed) ED.fit(0, true); else ED.cover = 0; } lifted = false;
   }
-  // phones / short frames (e.g. Sekai): keep the artboard visible above an open sheet instead of hidden under it
-  let lifted = false;
-  function liftArtboard() {
+  // phones / short frames (e.g. Sekai): the artboard glides above an open sheet instead of hiding under it
+  function liftArtboard(p, visible) {
     if (!isMobile() || ED.userZoomed) return;
-    const p = sheet === 'lib' ? $('#library') : $('#inspector'), w = $('#canvasWrap').getBoundingClientRect();
-    const h = p.getBoundingClientRect().height, cover = Math.max(0, w.bottom - (innerHeight - h));
-    if (cover > 0 && w.height - cover > 120) { ED.fit(cover); lifted = true; }
+    const w = $('#canvasWrap').getBoundingClientRect(), cover = Math.max(0, w.bottom - (innerHeight - visible));
+    if (cover > 0 && w.height - cover > 120) { ED.fit(cover, true); lifted = true; }
   }
+  const showLib = () => setSide('lib', true);
   function showInspector(tab) { if (tab) inspTab = tab; if (isMobile()) openSheet('insp'); else { setSide('insp', true); renderInspector(true); } }
   function syncNav() {
     $('#nLib').classList.toggle('on', sheet === 'lib');
@@ -125,16 +124,10 @@ const UI = (() => {
     $('#nInsp').onclick = () => (sheet === 'insp' && inspTab === 'props') ? closeSheets() : openSheet('insp', 'props');
     $('#nLayers').onclick = () => (sheet === 'insp' && inspTab === 'layers') ? closeSheets() : openSheet('insp', 'layers');
     $('#nDraw').onclick = () => toggleDrawTool(ED.tool === 'shape' ? 'shape' : 'pen');
-    $('#nFit').onclick = () => ED.fit();
-    $$('.grabZone').forEach(g => {
-      let y0 = null; const panel = g.parentElement;
-      g.addEventListener('pointerdown', e => { if (!isMobile() || e.target.closest('button,input')) return; y0 = e.clientY; g.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
-      g.addEventListener('pointermove', e => { if (y0 == null) return; panel.style.setProperty('transform', `translateY(${Math.max(0, e.clientY - y0)}px)`, 'important'); });
-      const end = e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; panel.style.transition = ''; panel.style.removeProperty('transform'); if (d > 80) closeSheets(); };
-      g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
-    });
+    $('#nFit').onclick = () => ED.fit(SHEET.current ? ED.cover : 0, true);
+    SHEET.init({ close: closeSheets, rest: liftArtboard });
     let wasMobile = isMobile();
-    addEventListener('resize', U.debounce(() => { const m = isMobile(); if (m !== wasMobile) { closeSheets(); wasMobile = m; } applyLayout(); inspKey = ''; refreshAll(); }, 80));
+    addEventListener('resize', U.debounce(() => { const m = isMobile(); if (m !== wasMobile) { sheet = null; lifted = false; SHEET.reset(); syncNav(); ED.cover = 0; wasMobile = m; } applyLayout(); inspKey = ''; refreshAll(); }, 80));
     applyLayout();
   }
 
@@ -185,6 +178,7 @@ const UI = (() => {
       html = info(esc(c ? AS.catName(c) : T('cat.mine')), list.length) + (list.length ? grid(list) : empty(esc(T(lib.cat === 'mine' ? 'lib.emptyMine' : 'lib.emptyCat'))));
     }
     body.innerHTML = html; body.scrollTop = 0;
+    if (!lib.q) { body.classList.remove('enter'); void body.offsetWidth; body.classList.add('enter'); }
     if (io) io.disconnect();
     io = new IntersectionObserver(ents => ents.forEach(en => { if (!en.isIntersecting) return; const t = en.target; io.unobserve(t); t.insertAdjacentHTML('beforeend', R.assetPreview(t.dataset.id)); }), { root: body, rootMargin: '240px' });
     $$('.tile', body).forEach(t => io.observe(t));
@@ -793,8 +787,7 @@ const UI = (() => {
     const bar = `<div class="ltool" role="toolbar">${btn('dup', 'copy', T('act.dup'), s.length ? '' : 'disabled')}${btn('folder', 'folder', T('act.folder'))}${btn('group', 'group', T('act.group'), s.length ? '' : 'disabled')}${btn('ungroup', 'ungroup', T('act.ungroup'), s.some(i => i.kind === 'group') ? '' : 'disabled')}${btn('merge', 'layers', T('act.merge'), s.length > 1 ? '' : 'disabled')}${btn('extract', 'split', T('act.extract'), s.length === 1 && s[0].kind !== 'group' ? '' : 'disabled')}${btn('del', 'trash', T('act.delete'), s.length ? 'danger' : 'disabled')}</div>`;
     if (!DOC.items.length) { body.innerHTML = bar + `<div class="empty">${esc(T('layer.empty'))}</div>`; return; }
     const scroll = body.scrollTop;
-    body.innerHTML = bar + `<div class="layers" role="tree">${layerRows(DOC.items, 0, []).join('')}</div><p class="note" style="margin-top:10px">${esc(T('layer.help'))}</p>`;
-    body.scrollTop = scroll;
+    MOTION.flip(body, '.layer', 'data-lid', () => { body.innerHTML = bar + `<div class="layers" role="tree">${layerRows(DOC.items, 0, []).join('')}</div><p class="note" style="margin-top:10px">${esc(T('layer.help'))}</p>`; body.scrollTop = scroll; });
     const rn = body.querySelector('[data-rn]'); if (rn) { rn.focus(); rn.select(); }
   }
   function initLayers() {
@@ -926,9 +919,9 @@ const UI = (() => {
     const W = $('#canvasWrap').clientWidth, H = $('#canvasWrap').clientHeight;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     s.forEach(it => DOC.worldPoints(it).forEach(([x, y]) => { const [sx, sy] = ED.toScr(x, y); x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy); }));
-    const w = ctx.offsetWidth, h = ctx.offsetHeight, M = 10, knob = 46, leftMin = $('#toolDock').offsetWidth + 22;
+    const w = ctx.offsetWidth, h = ctx.offsetHeight, M = 10, knob = 46, leftMin = M;
     let x = (x0 + x1) / 2 - w / 2, y = y0 - knob - h - 6;
-    if (y < M) { y = y1 + 24; if (y + h > H - M) y = M; }
+    if (y < M) { y = y1 + 24; if (y + h > H - 76) y = M; }
     x = U.clamp(x, Math.min(leftMin, W - w - M), Math.max(M, W - w - M));
     ctx.style.left = Math.round(x) + 'px'; ctx.style.top = Math.round(y) + 'px';
   }
@@ -1062,13 +1055,14 @@ const UI = (() => {
     $('#bUndo').onclick = () => { ED.cancelMode(); DOC.undo(); };
     $('#bRedo').onclick = () => { ED.cancelMode(); DOC.redo(); };
     $('#bZoomIn').onclick = () => ED.zoomTo(ED.vp.z * 1.25); $('#bZoomOut').onclick = () => ED.zoomTo(ED.vp.z / 1.25);
-    $('#bZoomLbl').onclick = () => ED.fit();
+    $('#bZoomLbl').onclick = () => ED.fit(0, true);
     $('#bExport').onclick = () => IO.exportDialog();
     $('#bSettings').onclick = () => IO.settings();
     $('#bMore').onclick = e => {
       const r = e.currentTarget.getBoundingClientRect();
-      menu(r, [{ icon: 'file', label: T('menu.new'), run: () => IO.newDoc() }, { icon: 'folder', label: T('menu.projects'), k: 'Ctrl S', run: () => IO.projects() }, { icon: 'upload', label: T('menu.upload'), run: () => $('#fUpload').click() }, 'sep',
-      { icon: 'zoomIn', label: T('menu.zoomIn'), k: '+', run: () => ED.zoomTo(ED.vp.z * 1.25) }, { icon: 'zoomOut', label: T('menu.zoomOut'), k: '−', run: () => ED.zoomTo(ED.vp.z / 1.25) }, { icon: 'fit', label: T('act.fit'), k: '0', run: () => ED.fit() }, 'sep',
+      menu(r, [{ icon: 'file', label: T('menu.new'), run: () => STARTER.newDialog() }, { icon: 'folder', label: T('menu.projects'), k: 'Ctrl S', run: () => IO.projects() }, { icon: 'history', label: T('safe.history'), run: () => SAFE.open() }, { icon: 'upload', label: T('menu.upload'), run: () => $('#fUpload').click() }, 'sep',
+      { icon: 'command', label: T('cmd.title'), k: 'Ctrl K', run: () => CMD.open() }, { icon: 'palette', label: T('th.title'), run: () => THEME.open() }, 'sep',
+      { icon: 'zoomIn', label: T('menu.zoomIn'), k: '+', run: () => ED.zoomTo(ED.vp.z * 1.25) }, { icon: 'zoomOut', label: T('menu.zoomOut'), k: '−', run: () => ED.zoomTo(ED.vp.z / 1.25) }, { icon: 'fit', label: T('act.fit'), k: '0', run: () => ED.fit(0, true) }, 'sep',
       { icon: 'keyboard', label: T('menu.shortcuts'), run: () => IO.openModal(`<h3>${esc(T('menu.shortcuts'))}<button class="btn sq" data-close aria-label="${esc(T('common.close'))}">${icon('x')}</button></h3>${shortcutsHTML()}`, b => b.onclick = ev => { if (ev.target.closest('[data-close]')) IO.closeModal(); }) },
       { icon: 'duplicates', label: T('menu.dedup'), run: () => DDUI.open() },
       { icon: 'settings', label: T('menu.settings'), run: () => IO.settings() },
@@ -1084,24 +1078,20 @@ const UI = (() => {
     $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%';
     [['tSelect', 'select'], ['tPen', 'pen'], ['tShape', 'shape'], ['tHand', 'hand']].forEach(([id, k]) => $('#' + id).classList.toggle('on', ED.tool === k));
   }
-  function hint() {
-    const h = $('#hint'), t = h.lastElementChild;
-    if (!DOC.items.length) { t.textContent = T(isMobile() ? 'hint.mobile' : 'hint.desktop'); h.style.opacity = 1; } else h.style.opacity = 0;
-  }
   let rq = 0;
   function refreshAll() {
     if (rq) return;
-    rq = requestAnimationFrame(() => { rq = 0; R.sync(); renderInspector(); renderCtx(); renderModeBar(); syncTop(); syncNav(); hint(); });
+    rq = requestAnimationFrame(() => { rq = 0; R.sync(); renderInspector(); renderCtx(); renderModeBar(); syncTop(); syncNav(); STARTER.sync(); });
   }
-  function relocalize() { renderLib(); inspKey = ''; renderInspector(true); renderCtx(); renderModeBar(); hint(); if ($('#penPop').classList.contains('show')) renderPenPop(); R.sync(); }
+  function relocalize() { renderLib(); inspKey = ''; renderInspector(true); renderCtx(); renderModeBar(); if ($('#penPop').classList.contains('show')) renderPenPop(); R.sync(); }
   function init() {
     document.documentElement.classList.toggle('touch', mq('(pointer:coarse)'));
     I18N.apply(); hydrateIcons();
-    initLayout(); renderLib(); initLib(); initInspector(); initLayers(); initCtx(); initTools(); initTop();
+    initLayout(); renderLib(); initLib(); initInspector(); initLayers(); initCtx(); initTools(); initTop(); MOTION.watch();
     I18N.on(relocalize);
     DOC.on(w => { refreshAll(); if ((w === 'commit' || w === 'sel' || w === 'all') && inspTab === 'layers') renderLayers(); });
     ED.on(w => {
-      if (w === 'zoom') { $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; positionCtx(); }
+      if (w === 'zoom') { $('#bZoomLbl').textContent = Math.round(ED.vp.z * 100) + '%'; $('#nFit').classList.toggle('show', !!ED.userZoomed); positionCtx(); }
       else if (w === 'overlay' || w === 'resize') positionCtx();
       else if (w === 'busy') $('#ctx').classList.add('busy');
       else if (w === 'idle') { $('#ctx').classList.remove('busy'); positionCtx(); refreshAll(); }
@@ -1109,5 +1099,5 @@ const UI = (() => {
       else if (w === 'mode' || w === 'tool' || w === 'opts') { inspKey = ''; refreshAll(); }
     });
   }
-  return { checkDialog, init, refreshAll, closeFloating, floatingOpen: () => popOpen || $('#penPop').classList.contains('show'), contextMenu, menu, showInspector, isMobile, renderLib, inspectAsset, inspectItem, importFile };
+  return { checkDialog, init, refreshAll, closeFloating, floatingOpen: () => popOpen || $('#penPop').classList.contains('show'), contextMenu, menu, showInspector, showLib, isMobile, renderLib, inspectAsset, inspectItem, importFile };
 })();

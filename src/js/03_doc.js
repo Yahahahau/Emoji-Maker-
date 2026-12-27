@@ -4,7 +4,8 @@ const DOC = (() => {
   let items = [];             // root list, bottom -> top
   let sel = [];               // selected ids (any depth)
   const listeners = new Set();
-  const emit = (what = 'all') => listeners.forEach(f => f(what));
+  // one failing listener must not stop the others (the document itself is already updated)
+  const emit = (what = 'all') => listeners.forEach(f => { try { f(what); } catch (e) { console.error(e); if (typeof SAFE !== 'undefined') SAFE.report(e, 'listener'); } });
 
   /* ---- history ---- */
   const hist = { stack: [], i: -1, max: 120 };
@@ -12,7 +13,7 @@ const DOC = (() => {
     const s = JSON.stringify(items);
     if (hist.stack[hist.i] === s) return;
     hist.stack.length = hist.i + 1; hist.stack.push(s);
-    if (hist.stack.length > hist.max) hist.stack.shift();
+    while (hist.stack.length > hist.max || (hist.stack.length > 8 && hist.stack.length * s.length > 6e7)) hist.stack.shift(); // steps and memory are both bounded
     hist.i = hist.stack.length - 1; emit('commit');
   }
   function restore(s) { items = JSON.parse(s); sel = sel.filter(id => find(id)); emit('all'); }

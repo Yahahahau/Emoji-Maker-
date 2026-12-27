@@ -1,0 +1,57 @@
+/* ===== Themes =====
+   One block of tokens per theme. A theme changes colour, corner radius, card style, display font and (in THEME.list)
+   how bouncy the motion is. Tokens sit on [data-theme], so a preview card can show any theme inside any other. */
+[data-theme]{
+  --pink:#ff5fa2; --sun:#f5a800; --green:#17a673; --guide:#ff2d87;
+  --warnBg:#fff1cc; --warnInk:#6e4700; --okBg:#dcf5e8; --okInk:#0c5c3d; --badBg:#ffe3e8; --badInk:#961437; --danger:#c8204b;
+  --ck1:#e8ebf1; --ck2:#ffffff;
+  --font:"Anuphan","Noto Sans Thai","Leelawadee UI","Segoe UI",system-ui,-apple-system,sans-serif;
+  --fontD:"Mitr",var(--font);
+  --sh1:0 1px 2px rgb(var(--shc)/.07); --sh2:0 6px 18px rgb(var(--shc)/.12),0 1px 3px rgb(var(--shc)/.07); --sh3:0 20px 50px rgb(var(--shc)/.24),0 4px 12px rgb(var(--shc)/.1);
+  --card1:var(--sh2); --card2:var(--sh2),0 0 0 1px var(--line); --card3:var(--sh3),0 0 0 1px var(--line);
+  --ctaSh:0 4px 0 color-mix(in srgb,var(--cta) 72%,#000);
+  --pat:none; --patSize:auto; --scrim:rgb(var(--shc)/.36);
+  color:var(--ink); font-family:var(--font); color-scheme:light;
+}
+[data-theme=sunny]{ --shc:20 50 110;
+  --bg:#cfe6ff; --surface:#ffffff; --surface2:#f1f7ff; --surface3:#e2eefc; --line:#d5e3f4; --line2:#b3c8e2;
+  --ink:#14213a; --ink2:#435372; --ink3:#5c6c8a; --accent:#2456e6; --accent2:#3e6cf0; --onAccent:#fff; --accentSoft:#dfe8ff; --accentInk:#1a43bd;
+  --cta:#ffc928; --onCta:#2a1d00; --sel:#2456e6; --r1:9px; --r2:13px; --r3:18px; --r4:26px;
+  --pat:radial-gradient(circle,rgb(255 255 255/.75) 1.6px,transparent 2px); --patSize:26px 26px }
+[data-theme=candy]{ --shc:140 30 80;
+  --bg:#ffd3e4; --surface:#fffbfd; --surface2:#fff0f6; --surface3:#ffe1ed; --line:#fbd0e1; --line2:#efa9c5;
+  --ink:#43122b; --ink2:#743a56; --ink3:#8b4e69; --accent:#c9186a; --accent2:#dd3b85; --onAccent:#fff; --accentSoft:#ffd9e8; --accentInk:#a30f53;
+  --cta:#3fd6bd; --onCta:#00332b; --sel:#c9186a; --r1:14px; --r2:19px; --r3:26px; --r4:34px;
+  --pat:radial-gradient(circle,rgb(255 255 255/.6) 9px,transparent 9.6px); --patSize:64px 64px }
+[data-theme=matcha]{ --shc:50 75 35;
+  --bg:#d3e3c3; --surface:#fafcf5; --surface2:#eff5e6; --surface3:#e1ecd3; --line:#d3e0c2; --line2:#afc398;
+  --ink:#1c2815; --ink2:#46573a; --ink3:#596a4c; --accent:#3a7629; --accent2:#4b8b39; --onAccent:#fff; --accentSoft:#daeecb; --accentInk:#2c5f1e;
+  --cta:#2c5f1e; --onCta:#f7ffef; --sel:#2f7d1c; --r1:8px; --r2:12px; --r3:16px; --r4:22px; --ctaSh:none }
+[data-theme=studio]{ --shc:20 22 26;
+  --bg:#dfe1e4; --surface:#fcfcfc; --surface2:#f2f3f4; --surface3:#e6e8ea; --line:#d9dcdf; --line2:#bfc4c9;
+  --ink:#17191c; --ink2:#484d55; --ink3:#61666f; --accent:#0b66c2; --accent2:#2a7ed4; --onAccent:#fff; --accentSoft:#dcebfa; --accentInk:#09529d;
+  --cta:#17191c; --onCta:#ffffff; --sel:#0b66c2; --r1:4px; --r2:6px; --r3:8px; --r4:12px; --ctaSh:none; --fontD:var(--font);
+  --card1:0 0 0 1px var(--line2); --card2:0 0 0 1px var(--line2),0 3px 10px rgb(var(--shc)/.08) }
+[data-theme=midnight]{ --shc:0 0 0; color-scheme:dark;
+  --bg:#0e1320; --surface:#1a2133; --surface2:#232c42; --surface3:#2f3a55; --line:#2e3953; --line2:#475577;
+  --ink:#eaf0ff; --ink2:#b6c2de; --ink3:#91a0c0; --accent:#7aa5ff; --accent2:#93b6ff; --onAccent:#0a1633; --accentSoft:#27396a; --accentInk:#b3ccff;
+  --cta:#ffd45c; --onCta:#2a1d00; --sel:#4f86ff; --r1:9px; --r2:12px; --r3:16px; --r4:24px;
+  --ck1:#d9dde8; --ck2:#f4f6fb;
+  --warnBg:#463405; --warnInk:#ffdf8f; --okBg:#0f4030; --okInk:#93eec6; --badBg:#54172a; --badInk:#ffb8c8; --danger:#ff8ba4;
+  --pat:radial-gradient(circle,rgb(160 185 255/.13) 1.2px,transparent 1.6px); --patSize:24px 24px; --scrim:rgb(0 0 0/.55) }
+[data-theme=arcade]{ --shc:0 0 0; color-scheme:dark; --fontD:"Chakra Petch",var(--font);
+  --bg:#150a26; --surface:#23113d; --surface2:#2f1950; --surface3:#3e2368; --line:#4a2b78; --line2:#7848b8;
+  --ink:#fff3ff; --ink2:#d8c2f0; --ink3:#b69bd4; --accent:#ff5cab; --accent2:#ff7dbd; --onAccent:#2b0018; --accentSoft:#5c1e55; --accentInk:#ffabd4;
+  --cta:#2be7ee; --onCta:#00282b; --sel:#ff2f95; --r1:3px; --r2:4px; --r3:6px; --r4:8px;
+  --ck1:#d9d2e6; --ck2:#f6f2fb;
+  --warnBg:#4a3300; --warnInk:#ffdc85; --okBg:#0b4438; --okInk:#8df5d3; --badBg:#5c0f33; --badInk:#ffb3cf; --danger:#ff86a8;
+  --card1:0 0 0 2px var(--line2); --card2:0 0 0 2px var(--line2),0 8px 22px rgb(0 0 0/.35); --card3:0 0 0 2px var(--accent),0 20px 50px rgb(0 0 0/.55);
+  --pat:linear-gradient(rgb(120 72 184/.24) 1px,transparent 1px),linear-gradient(90deg,rgb(120 72 184/.24) 1px,transparent 1px); --patSize:32px 32px; --scrim:rgb(10 2 22/.62) }
+[data-theme=comic]{ --shc:27 27 27;
+  --bg:#ffd23f; --surface:#fffdf5; --surface2:#fff5d4; --surface3:#ffeaa8; --line:#eadcaa; --line2:#c9b674;
+  --ink:#1b1b1b; --ink2:#4a4437; --ink3:#665e4b; --accent:#d1203a; --accent2:#e2405a; --onAccent:#fff; --accentSoft:#ffdcdc; --accentInk:#ad1429;
+  --cta:#1657d9; --onCta:#fff; --sel:#1657d9; --r1:8px; --r2:11px; --r3:14px; --r4:20px;
+  --card1:0 0 0 2.5px #1b1b1b,3px 5px 0 2px #1b1b1b; --card2:var(--card1); --card3:0 0 0 2.5px #1b1b1b,6px 8px 0 2px #1b1b1b; --ctaSh:0 0 0 2px #1b1b1b,2px 3px 0 1.5px #1b1b1b;
+  --pat:radial-gradient(circle,rgb(240 150 0/.38) 3px,transparent 3.5px); --patSize:16px 16px }
+html{background:var(--bg)}
+body{background:var(--pat);background-size:var(--patSize)}

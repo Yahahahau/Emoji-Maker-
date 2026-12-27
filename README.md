@@ -33,3 +33,26 @@ Edit `src/`, run `python3 build.py all`, upload `dist-sekai/index.html` (only on
 - Music: "My Heart" by Different Heaven & EH!DE, released by NoCopyrightSounds (NCS). NCS's free-use terms are written for creators on YouTube/Twitch; they do not clearly cover shipping the track inside an app. Check https://ncs.io/usage-policy or ask NCS before publishing publicly (e.g. on Sekai). Credit is in the in-app Credits dialog.
 - Not tested on real iPad / Apple Pencil / phones; tested in desktop Chrome with emulated touch and pen.
 - Asset credits and licenses are in the in-app Credits dialog.
+
+## 2.0 interface
+
+| File | What it does |
+| --- | --- |
+| `src/themes.css` | One token block per theme (colours, corners, card style, display font). Add a theme: copy a block, add its id and bounce to `THEME.list` in `src/js/057_theme.js`, add `th.<id>` to both dictionaries |
+| `src/ui.css` | Layout, starter tray, theme picker, phone navigation, motion styles |
+| `src/js/056_motion.js` | The spring used everywhere: JS springs, the CSS easing `--ease`, sliding highlights, list and part animations |
+| `src/js/069_sheet.js` | Draggable phone sheets (closed / half / full) |
+| `src/js/075_starter.js` | Templates, random face, empty-artboard tray |
+| `src/js/076_safe.js` | Automatic versions, crash guard, version history |
+| `src/js/077_command.js` | Command search (Ctrl/Cmd K) |
+
+The version before the redesign is on the branch `backup/v1-before-redesign`.
+
+### Why the Sekai build is not an iframe
+
+Sekai's upload check refuses any HTML with an `<iframe>`, and its guide forbids loading game code from a CDN instead,
+so the app itself has to be inside the uploaded file (limit 1.5 MB).
+
+### GitHub Pages
+
+The root `index.html` opens `dist/`. Turn it on under Settings, Pages, "Deploy from a branch", `main`, `/ (root)`.

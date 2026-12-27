@@ -1,3 +1,4 @@
+const APP_VERSION = '2.0';
 /* ===== IO: export, projects, settings, credits ===== */
 const IO = (() => {
   const { $, esc } = U;
@@ -152,7 +153,7 @@ const IO = (() => {
       && (it.kind !== 'shape' || ((typeof it.s === 'string' || (it.geo && typeof it.geo.tpl === 'string' && Array.isArray(it.geo.shapes))) && typeof it.vb === 'string'));
   }
   const cleanMarkup = (vb, s) => INSPECT.clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(vb)}">${s}</svg>`).inner;
-  function loadData(data) {
+  function loadData(data, keepHistory) {
     if (!data || data.app !== 'svg-emoji-maker' || !Array.isArray(data.items)) throw new Error(T('io.notProject'));
     if (!data.items.every(validItem)) throw new Error(T('io.corrupt'));
     Object.entries(data.assets || {}).forEach(([id, a]) => { if (a && typeof a.s === 'string') { const c = INSPECT.clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${esc(a.vb)}">${a.s}</svg>`); AS.ensure(id, { vb: c.vb, s: c.inner }); } });
@@ -163,24 +164,41 @@ const IO = (() => {
       if (!(it.warp && Array.isArray(it.warp.d) && it.warp.d.length === (it.warp.c + 1) * (it.warp.r + 1) * 2)) it.warp = null;
       if (!(Array.isArray(it.persp) && it.persp.length === 8)) it.persp = null;
     }, data.items);
-    DOC.setItems(data.items);
+    DOC.setItems(data.items, keepHistory);
     if (data.name != null) setProjectName(data.name, true);
   }
 
   /* ---- autosave + named projects (this browser only) ---- */
   let current = U.store.get('em.currentMeta', { id: null, name: '' });
   function status(kind, key, p) { const el = $('#saveState'); if (!el) return; el.className = 'pill hideM ' + kind; el.dataset.key = key; el.dataset.p = JSON.stringify(p || {}); el.querySelector('.st').textContent = T(key, p); }
-  const writeAuto = () => { const ok = U.store.set('em.autosave', projectData(current.name)); ok ? status('', 'save.saved', { t: new Date().toLocaleTimeString(I18N.lang === 'th' ? 'th-TH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }) : status('err', 'save.full'); };
+  // small store first; when it is full the database takes over, and the newer of the two is used at start
+  function store(d) {
+    if (U.store.set('em.autosave', d)) { if (DB.get('autosave', null)) DB.del('autosave'); return true; }
+    if (DB.mode !== 'idb') return false; DB.set('autosave', d); return true;
+  }
+  const writeAuto = () => { const ok = store(projectData(current.name)); ok ? status('', 'save.saved', { t: new Date().toLocaleTimeString(I18N.lang === 'th' ? 'th-TH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }) : status('err', 'save.full'); };
   const autosave = U.debounce(writeAuto, 600);
   const projectName = () => current.name || '';
   function setProjectName(n, silent) { current.name = n; U.store.set('em.currentMeta', current); const pn = $('#projName'); if (pn && pn.value !== n) pn.value = n; if (!silent) { status('saving', 'save.saving'); autosave(); } }
-  function restore() { const d = U.store.get('em.autosave', null); if (d && d.items && d.items.length) { try { loadData(d); return true; } catch (e) { console.warn(e); } } return false; }
-  const projectsList = () => U.store.get('em.projects', []);
+  // newest readable save; a damaged one is kept aside and the latest good version is opened instead
+  function restore() {
+    const a = U.store.get('em.autosave', null), b = DB.get('autosave', null), d = b && (!a || String(b.saved) > String(a.saved)) ? b : a;
+    let bad = !a && PLATFORM.kv.get('em.autosave') != null;
+    if (d && d.items && d.items.length) { try { loadData(d); return true; } catch (e) { console.warn(e); bad = true; } }
+    if (!bad) return false;
+    DB.set('autosave-damaged', String(PLATFORM.kv.get('em.autosave') || '').slice(0, 4e6));
+    for (const v of SAFE.list()) { try { loadData(v.data); setTimeout(() => U.toast(T('safe.recovered'), 6000), 800); return true; } catch (e) { } }
+    return false;
+  }
+  // named projects live in the database when there is one (far more room); the old copy is left untouched
+  const projectsList = () => (DB.mode === 'idb' && DB.get('projects', null)) || U.store.get('em.projects', []);
+  const saveProjects = l => DB.mode === 'idb' ? DB.set('projects', l) : U.store.set('em.projects', l);
+  const detach = () => { current = { id: null, name: '' }; U.store.set('em.currentMeta', current); };
   function saveAs(name) {
     const list = projectsList(), data = projectData(name);
     let p = current.id && list.find(x => x.id === current.id && x.name === name);
     if (p) Object.assign(p, { data, updated: Date.now() }); else { p = { id: U.uid(), name, data, updated: Date.now() }; list.unshift(p); }
-    if (!U.store.set('em.projects', list)) { U.toast(T('io.storageFull')); return; }
+    if (!saveProjects(list)) { U.toast(T('io.storageFull')); return; }
     current = { id: p.id, name }; U.store.set('em.currentMeta', current); setProjectName(name, true);
     U.toast(T('io.projSaved', { n: name }));
   }
@@ -193,28 +211,29 @@ const IO = (() => {
       <div class="mrow"><input class="inp" id="pName" placeholder="${esc(T('io.projName'))}" style="flex:1" value="${esc(current.name || '')}"><button class="btn primary" id="pSave">${icon('save')}<span class="lbl">${esc(T('io.saveProj'))}</span></button></div>
       <div class="note" style="margin-bottom:12px">${esc(T('io.projNote'))}</div>
       ${list.length ? `<div class="projList">${list.map(p => `<div class="proj" data-pid="${p.id}" role="button" tabindex="0"><div class="pt">${thumb(p)}</div><b>${esc(p.name)}</b><div class="note">${new Date(p.updated).toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' })}</div><button class="btn sq del" data-pdel="${p.id}" aria-label="${esc(T('act.delete'))}" data-tip="${esc(T('act.delete'))}">${icon('trash')}</button></div>`).join('')}</div>` : `<div class="empty">${esc(T('io.noProjects'))}</div>`}
-      <div class="mrow" style="margin-top:6px"><button class="btn solid" id="pOpen">${icon('folder')}<span class="lbl">${esc(T('io.openJson'))}</span></button><button class="btn solid" id="pExport">${icon('export')}<span class="lbl">${esc(T('io.exportJson'))}</span></button><input type="file" id="pFile" accept=".json,application/json" hidden></div>`);
+      <div class="mrow" style="margin-top:6px"><button class="btn solid" id="pOpen">${icon('folder')}<span class="lbl">${esc(T('io.openJson'))}</span></button><button class="btn solid" id="pPaste">${icon('paste')}<span class="lbl">${esc(T('io.pasteJson'))}</span></button><button class="btn solid" id="pExport">${icon('export')}<span class="lbl">${esc(T('io.exportJson'))}</span></button><input type="file" id="pFile" accept=".json,application/json" hidden></div>`);
     box().onclick = e => {
       if (e.target.closest('[data-close]')) return closeModal();
       const del = e.target.closest('[data-pdel]');
-      if (del) { e.stopPropagation(); if (del.dataset.armed) { U.store.set('em.projects', projectsList().filter(p => p.id !== del.dataset.pdel)); if (current.id === del.dataset.pdel) current = { id: null, name: current.name }; projects(); } else { del.dataset.armed = 1; del.classList.add('on'); U.toast(T('io.tapAgain')); } return; }
+      if (del) { e.stopPropagation(); if (del.dataset.armed) { saveProjects(projectsList().filter(p => p.id !== del.dataset.pdel)); if (current.id === del.dataset.pdel) current = { id: null, name: current.name }; projects(); } else { del.dataset.armed = 1; del.classList.add('on'); U.toast(T('io.tapAgain')); } return; }
       const pr = e.target.closest('[data-pid]');
       if (pr) { const p = projectsList().find(x => x.id === pr.dataset.pid); try { ED.cancelMode(); loadData(p.data); current = { id: p.id, name: p.name }; setProjectName(p.name, true); closeModal(); ED.fit(); U.toast(T('io.opened', { n: p.name })); } catch (err) { U.toast(err.message); } }
     };
     $('#pSave').onclick = () => { saveAs($('#pName').value.trim() || T('io.defaultName')); projects(); };
     $('#pOpen').onclick = () => $('#pFile').click();
+    $('#pPaste').onclick = pasteDialog;
     $('#pExport').onclick = () => saveFile(($('#pName').value.trim() || 'emoji-project') + '.json', JSON.stringify(projectData($('#pName').value.trim())), 'application/json');
     $('#pFile').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try { const d = JSON.parse(await f.text()); ED.cancelMode(); loadData(d); current = { id: null, name: d.name || '' }; closeModal(); ED.fit(); U.toast(T('io.openedFile')); } catch (err) { U.toast(err.message || T('io.readFail')); }
     };
   }
-  function newDoc() {
-    if (!DOC.items.length) return;
-    open(`${head(T('io.newTitle'))}<p class="note" style="font-size:14px">${esc(T('io.newBody'))}</p>
-      <div class="mrow" style="justify-content:flex-end"><button class="btn solid" data-close>${esc(T('common.cancel'))}</button><button class="btn primary" id="nOk">${esc(T('io.newOk'))}</button></div>`);
+  const newDoc = () => STARTER.newDialog();
+  // for hosts that block downloads and file pickers: copy the project code out, paste it back in
+  function pasteDialog() {
+    open(`${head(T('io.pasteJson'))}<p class="note" style="margin-top:0">${esc(T('io.pasteNote'))}</p><textarea class="inp spTa" id="ptTa" spellcheck="false" aria-label="${esc(T('io.pasteJson'))}"></textarea><div class="mrow" style="justify-content:flex-end;margin:12px 0 0"><button class="btn solid" data-close>${esc(T('common.cancel'))}</button><button class="btn primary" id="ptOk">${esc(T('io.pasteOpen'))}</button></div>`);
     box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
-    $('#nOk').onclick = () => { ED.cancelMode(); DOC.setItems([], true); current = { id: null, name: '' }; setProjectName('', true); closeModal(); ED.fit(); };
+    $('#ptOk').onclick = () => { try { const d = JSON.parse($('#ptTa').value); SAFE.backup('replace'); ED.cancelMode(); loadData(d, true); current = { id: null, name: d.name || '' }; closeModal(); ED.fit(0, true); U.toast(T('io.openedFile')); } catch (err) { U.toast(err instanceof SyntaxError ? T('io.readFail') : err.message || T('io.readFail')); } };
   }
   function credits() {
     open(`${head(T('cr.title'))}<div class="credits"><ul style="padding-left:18px;margin:0">
@@ -226,13 +245,14 @@ const IO = (() => {
       <li><b>Paper.js</b> (MIT) — ${esc(T('cr.paper'))} · v0.12.18 · <a href="http://paperjs.org" target="_blank" rel="noopener">paperjs.org</a></li>
       ${document.getElementById('music-data') ? `<li><b>Different Heaven &amp; EH!DE — My Heart</b> — ${esc(T('cr.music'))}</li>` : ''}
       <li><b>${esc(T('cr.partsT'))}</b> — ${esc(T('cr.parts'))}</li>
-    </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
+    </ul><p class="note">${esc(T('cr.note'))}</p><p class="note">SVG Emoji Maker ${APP_VERSION} · ${esc(T('cr.count', { n: AS.count() }))}</p></div>`);
     box().onclick = e => { if (e.target.closest('[data-close]')) closeModal(); };
   }
   function settings() {
     const o = ED.opts;
     const tg = (k, l, d) => `<label class="toggle"><span>${esc(T(l))}${d ? `<br><span class="note">${esc(T(d))}</span>` : ''}</span><input type="checkbox" data-sopt="${k}" ${o[k] ? 'checked' : ''}></label>`;
     open(`${head(T('set.title'))}
+      <div class="setLook"><span class="lbl2">${esc(T('set.look'))}</span>${THEME.pickerHTML()}</div>
       <div class="mrow"><label>${esc(T('set.lang'))}</label><div class="seg" id="sLang">${[['en', 'English'], ['th', 'ไทย']].map(([k, n]) => `<button data-l="${k}" class="${I18N.lang === k ? 'on' : ''}" lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="mrow"><label>${esc(T('set.gridSize'))}</label><div class="seg" id="sGrid">${[8, 16, 32].map(g => `<button data-g="${g}" class="${o.gridSize === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
       <div class="mrow"><label>${esc(T('set.nudge'))}</label><div class="seg" id="sNudge">${[1, 2, 4, 8].map(g => `<button data-n="${g}" class="${o.nudge === g ? 'on' : ''}">${g}px</button>`).join('')}</div></div>
@@ -261,14 +281,14 @@ const IO = (() => {
   function init() {
     modal().addEventListener('pointerdown', e => { if (e.target === modal()) closeModal(); });
     DOC.on(w => { if (w === 'commit') { status('saving', 'save.saving'); autosave(); } });
-    const flush = () => { if (DOC.items.length || U.store.get('em.autosave', null)) U.store.set('em.autosave', projectData(current.name)); };
+    const flush = () => { if (DOC.items.length || U.store.get('em.autosave', null)) store(projectData(current.name)); };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
     I18N.on(() => { const el = $('#saveState'); if (el && el.dataset.key) el.querySelector('.st').textContent = T(el.dataset.key, JSON.parse(el.dataset.p || '{}')); });
     status('', 'save.ready');
     dlCap();
   }
-  return { init, savePreview, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, saveFile, settings, projectName, setProjectName, loadData, projectData };
+  return { init, savePreview, exportDialog, projects, credits, newDoc, closeModal, openModal, quickSave, restore, detach, saveFile, settings, projectName, setProjectName, loadData, projectData };
 })();
 
 /* ===== Boot ===== */
@@ -278,7 +298,7 @@ window.APP_READY = (async function boot() {
   if (typeof PAL !== 'undefined') PAL.init();
   const curReady = CURSOR.init();
   RIPPLE.init(); MUSIC.init();
-  SL.init(); R.init(); ED.init(); UI.init(); IO.init();
+  SL.init(); R.init(); ED.init(); STARTER.init(); UI.init(); IO.init(); SAFE.init();
   if (!IO.restore()) DOC.commit();
   ED.fit(); UI.refreshAll();
   await Promise.race([curReady, new Promise(r => setTimeout(r, 2000))]);

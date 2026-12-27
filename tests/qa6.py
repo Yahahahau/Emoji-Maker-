@@ -10,7 +10,7 @@ with sync_playwright() as p:
   pg.route('**/fonts.*/**', lambda r: r.abort())
   pg.goto('file://'+__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__),'..','dist','index.html'))); pg.wait_for_function('window.APP_READY'); pg.evaluate('window.APP_READY')
   pg.evaluate("()=>{ DOC.setItems([]); const it=DOC.addAsset('tw-2b50',256,256,300); it.rot=20; DOC.select([it.id]); DOC.commit(); DOC.emit('items'); ED.setMode('nodes'); }")
-  pg.wait_for_timeout(200)
+  pg.wait_for_timeout(900)
   ok('node mode', pg.evaluate('ED.mode')=='nodes')
   ok('no box with 0 nodes', pg.evaluate("document.querySelectorAll('#overlay [data-h^=\"nt:\"]').length")==0)
   pg.keyboard.press('Control+a'); pg.wait_for_timeout(100)
